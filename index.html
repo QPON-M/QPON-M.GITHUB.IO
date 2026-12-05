@@ -70,12 +70,12 @@
         @media (min-width: 768px) {
             .desktop-grid {
                 display: grid;
-                grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+                grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
                 gap: 1.5rem;
             }
         }
 
-        .modal-scrollable { max-height: 86vh; overflow-y: auto; padding-bottom: 20px; }
+        .modal-scrollable { max-height: 88vh; overflow-y: auto; padding-bottom: 20px; }
 
         #undoToast { transition: all 0.3s cubic-bezier(0.68, -0.55, 0.27, 1.55); }
         #undoToast.hidden-toast { transform: translate(-50%, 100px); opacity: 0; pointer-events: none; }
@@ -90,6 +90,7 @@
             border: 1px solid rgba(99, 102, 241, 0.5);
             box-shadow: 0 10px 25px rgba(0,0,0,0.35);
             transition: opacity 0.25s, bottom 0.25s;
+            word-break: break-word;
         }
         #toast.show { visibility: visible; opacity: 1; bottom: 52px; }
 
@@ -120,12 +121,12 @@
     <div id="toast">הפעולה בוצעה!</div>
 
     <div id="undoToast" class="fixed bottom-24 left-1/2 z-50 w-[90%] max-w-sm bg-gray-900 text-white rounded-xl shadow-2xl border border-gray-700 overflow-hidden hidden-toast flex flex-col">
-        <div class="flex items-center justify-between px-5 py-4">
-            <div class="flex items-center gap-3">
-                <div class="w-2 h-2 rounded-full bg-green-500 shadow-[0_0_10px_rgba(34,197,94,0.6)]"></div>
-                <span id="toastMessage" class="text-sm font-medium tracking-wide">הפעולה בוצעה</span>
+        <div class="flex items-center justify-between gap-3 px-5 py-4">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-2 h-2 rounded-full flex-shrink-0 bg-green-500 shadow-[0_0_10px_rgba(34,197,94,0.6)]"></div>
+                <span id="toastMessage" class="text-sm font-medium tracking-wide break-words">הפעולה בוצעה</span>
             </div>
-            <button onclick="triggerUndo()" class="flex items-center gap-2 text-indigo-400 hover:text-indigo-300 transition">
+            <button onclick="triggerUndo()" class="flex items-center gap-2 flex-shrink-0 text-indigo-400 hover:text-indigo-300 transition">
                 <span class="text-sm font-bold tracking-wider">UNDO</span>
                 <i class="fas fa-undo text-xs"></i>
             </button>
@@ -135,14 +136,14 @@
 
     <input type="file" id="importFileInput" accept=".txt,.json" class="hidden" onchange="handleFileImport(event)">
 
-    <!-- Admin Scope Bar (Visible ONLY to meirhadad74@gmail.com & meirhadad75@gmail.com) -->
+    <!-- Admin Scope Bar -->
     <div id="adminScopeBar" class="hidden bg-indigo-950/95 border-b border-indigo-500/40 px-4 py-2 text-xs text-indigo-100 z-50">
         <div class="container mx-auto max-w-6xl flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2 font-bold">
+            <div class="flex flex-wrap items-center gap-2 font-bold break-words">
                 <span>👑 מצב מנהל (אדמין):</span>
-                <span id="adminActiveScopeHint" class="text-yellow-300">הארנק האישי שלי</span>
+                <span id="adminActiveScopeHint" class="text-yellow-300 break-words">הארנק האישי שלי</span>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <button onclick="switchToOwnWallet()" class="px-3 py-1 rounded-full bg-indigo-600 text-white font-bold hover:bg-indigo-500 transition">👤 הארנק שלי</button>
                 <button onclick="openAdminUsersModal()" class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 font-bold hover:bg-amber-500/30 transition">👥 ניהול ואישור משתמשים</button>
             </div>
@@ -176,7 +177,7 @@
                 <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" class="w-6 h-6">
                 התחבר עם Google
             </button>
-            <p id="authError" class="text-red-500 text-xs mt-4 hidden"></p>
+            <p id="authError" class="text-red-500 text-xs mt-4 hidden break-words"></p>
         </div>
     </div>
 
@@ -187,8 +188,8 @@
                 <i id="approvalIcon" class="fas fa-user-clock"></i>
             </div>
             <h2 id="approvalTitle" class="text-2xl font-black mb-2 dark:text-white">ממתין לאישור מנהל</h2>
-            <p id="approvalDesc" class="text-gray-500 dark:text-gray-400 text-sm mb-6 leading-relaxed">
-                החשבון שלך (<span id="pendingUserEmail" class="font-mono font-bold"></span>) נרשם במערכת וממתין לאישור של מנהל האתר כדי להגן על פרטיות המשתמשים.
+            <p id="approvalDesc" class="text-gray-500 dark:text-gray-400 text-sm mb-6 leading-relaxed break-words">
+                החשבון שלך (<span id="pendingUserEmail" class="font-mono font-bold break-all"></span>) נרשם במערכת וממתין לאישור של מנהל האתר כדי להגן על פרטיות המשתמשים.
             </p>
             <div class="flex gap-2">
                 <button onclick="handleSwitchAccount()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm">החלף חשבון</button>
@@ -198,9 +199,9 @@
     </div>
 
     <!-- Header -->
-    <header class="glass sticky top-0 z-40 px-4 md:px-6 py-3.5 flex justify-between items-center shadow-sm backdrop-blur-md">
+    <header class="glass sticky top-0 z-40 px-4 md:px-6 py-3.5 flex justify-between items-center gap-2 shadow-sm backdrop-blur-md">
         <div class="flex items-center gap-3 cursor-pointer" onclick="window.scrollTo({top:0,behavior:'smooth'})">
-            <div class="w-10 h-10 rounded-xl overflow-hidden shadow-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+            <div class="w-10 h-10 rounded-xl overflow-hidden flex-shrink-0 shadow-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
                 <img src="icon.jpg" onerror="this.src='https://cdn-icons-png.flaticon.com/512/6021/6021966.png'" class="w-full h-full object-cover" alt="Logo">
             </div>
             <div>
@@ -226,18 +227,18 @@
                 <i class="fas fa-cloud-arrow-down"></i>
             </button>
 
-            <div id="dataMenu" class="hidden absolute top-12 left-0 bg-white dark:bg-[#1e293b] shadow-2xl rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden w-60 z-50">
+            <div id="dataMenu" class="hidden absolute top-12 left-0 bg-white dark:bg-[#1e293b] shadow-2xl rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden w-64 max-w-[90vw] z-50">
                 <button onclick="downloadJsonBackup()" class="w-full text-right px-4 py-3 text-sm hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 flex items-center gap-3 border-b border-gray-100 dark:border-gray-700">
-                    <div class="w-8 h-8 rounded-full bg-indigo-100 dark:bg-indigo-900/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400"><i class="fas fa-file-code"></i></div>
-                    <div><span class="font-bold block">גיבוי מלא (JSON)</span><span class="text-[10px] opacity-60">כולל תמונות, הגדרות ומפתחות API</span></div>
+                    <div class="w-8 h-8 rounded-full flex-shrink-0 bg-indigo-100 dark:bg-indigo-900/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400"><i class="fas fa-file-code"></i></div>
+                    <div class="break-words"><span class="font-bold block">גיבוי מלא (JSON)</span><span class="text-[11px] opacity-70 block">כולל תמונות, CVV, הגדרות ומפתחות API</span></div>
                 </button>
                 <button onclick="downloadTxtBackup()" class="w-full text-right px-4 py-3 text-sm hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 flex items-center gap-3 border-b border-gray-100 dark:border-gray-700">
-                    <div class="w-8 h-8 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center text-green-600 dark:text-green-400"><i class="fas fa-file-alt"></i></div>
-                    <div><span class="font-bold block">הורד כטקסט (TXT)</span><span class="text-[10px] opacity-60">קריא + כולל הגדרות ומפתחות</span></div>
+                    <div class="w-8 h-8 rounded-full flex-shrink-0 bg-green-100 dark:bg-green-900/30 flex items-center justify-center text-green-600 dark:text-green-400"><i class="fas fa-file-alt"></i></div>
+                    <div class="break-words"><span class="font-bold block">הורד כטקסט (TXT)</span><span class="text-[11px] opacity-70 block">קריא + כולל CVV, הגדרות ומפתחות</span></div>
                 </button>
                 <button onclick="triggerUpload()" class="w-full text-right px-4 py-3 text-sm hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 flex items-center gap-3">
-                    <div class="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400"><i class="fas fa-upload"></i></div>
-                    <div><span class="font-bold block">ייבוא קובץ גיבוי</span><span class="text-[10px] opacity-60">משחזר הטבות, הגדרות ומפתחות</span></div>
+                    <div class="w-8 h-8 rounded-full flex-shrink-0 bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400"><i class="fas fa-upload"></i></div>
+                    <div class="break-words"><span class="font-bold block">ייבוא קובץ גיבוי</span><span class="text-[11px] opacity-70 block">משחזר הטבות, הגדרות ומפתחות</span></div>
                 </button>
             </div>
 
@@ -247,9 +248,9 @@
 
             <div class="relative">
                 <div id="userAvatar" onclick="toggleUserMenu(event)" class="w-9 h-9 md:w-10 md:h-10 rounded-full bg-gray-200 overflow-hidden border-2 border-indigo-500 cursor-pointer hidden transition hover:scale-105"></div>
-                <div id="userMenuDropdown" class="hidden absolute top-12 left-0 bg-white dark:bg-[#1e293b] shadow-2xl rounded-xl border border-gray-200 dark:border-gray-700 w-52 z-50 overflow-hidden">
+                <div id="userMenuDropdown" class="hidden absolute top-12 left-0 bg-white dark:bg-[#1e293b] shadow-2xl rounded-xl border border-gray-200 dark:border-gray-700 w-64 max-w-[90vw] z-50 overflow-hidden">
                     <div class="p-3 border-b border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
-                        <p id="userEmailDisplay" class="text-xs text-gray-500 dark:text-gray-400 truncate font-mono"></p>
+                        <p id="userEmailDisplay" class="text-xs text-gray-500 dark:text-gray-400 break-all font-mono"></p>
                     </div>
                     <button onclick="handleSwitchAccount()" class="w-full text-right px-4 py-3 text-sm hover:bg-indigo-50 dark:hover:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400 flex items-center gap-3 font-medium">
                         <i class="fas fa-users-cog"></i> החלף משתמש
@@ -266,19 +267,25 @@
     <main class="container mx-auto px-4 pt-6 max-w-md md:max-w-6xl flex-1">
         <div id="dataLoader" class="hidden flex justify-center py-4"><div class="loader"></div></div>
 
-        <div class="flex flex-wrap justify-between items-end mb-5 px-1 gap-3">
+        <div class="flex flex-wrap justify-between items-end mb-4 px-1 gap-3">
             <div>
                 <p class="text-xs text-gray-500 dark:text-gray-400 font-medium mb-1">יתרה זמינה</p>
                 <h2 class="text-4xl font-black text-indigo-600 dark:text-indigo-400 tracking-tight" id="totalValueDisplay">₪0</h2>
             </div>
             <div class="flex flex-wrap gap-2">
                 <button onclick="runBatchAiUpdate(false)" class="bg-purple-600 hover:bg-purple-700 text-white px-3.5 py-2.5 rounded-xl text-xs md:text-sm font-bold shadow-lg shadow-purple-500/25 active:scale-95 transition flex items-center gap-1.5">
-                    <i class="fas fa-wand-magic-sparkles"></i> עדכן וסדר הכל ב-AI
+                    <i class="fas fa-wand-magic-sparkles"></i> עדכן, אמת וסדר הכל ב-AI
                 </button>
                 <button onclick="openPaymentSimulator()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2.5 rounded-xl text-xs md:text-sm font-bold shadow-lg shadow-indigo-500/30 active:scale-95 transition flex items-center gap-1.5">
                     <i class="fas fa-search-location"></i> איפה להשתמש?
                 </button>
             </div>
+        </div>
+
+        <!-- Quick Main Search -->
+        <div class="relative mb-4 px-1">
+            <input type="text" id="mainSearchInput" oninput="onSearchInput(this.value)" placeholder="חיפוש מהיר לפי שם תו, חנות מקבלת (למשל פוקס, זארה), תיאור או מספר כרטיס..." class="w-full p-3 pr-10 rounded-2xl glass text-sm outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white placeholder-gray-400">
+            <i class="fas fa-search absolute right-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
         </div>
 
         <div class="flex items-center justify-between gap-2 mb-2 px-1">
@@ -290,13 +297,13 @@
                 <button onclick="filterCategory('gifts', this)" class="category-chip px-4 py-1.5 rounded-full border border-gray-300 dark:border-gray-700 text-sm font-medium whitespace-nowrap transition bg-white dark:bg-gray-800">🎁 כללי</button>
             </div>
         </div>
-        <p class="text-[11px] text-gray-400 px-1 mb-3">💡 טיפ: לחיצה ארוכה על כרטיס פותחת בחירה מרובה למחיקה או ניתוח AI.</p>
+        <p class="text-[11px] text-gray-400 px-1 mb-3 break-words">💡 טיפ: לחיצה ארוכה על כרטיס פותחת בחירה מרובה למחיקה או אימות AI. לחיצה על תמונת הכרטיס מגדילה אותה.</p>
 
         <div id="couponsContainer" class="space-y-4 pb-12 desktop-grid"></div>
     </main>
 
     <!-- Minimal Legal Copyright Footer -->
-    <footer class="mt-auto py-4 border-t border-gray-200 dark:border-gray-800 text-center text-xs text-gray-500 dark:text-gray-400 px-4">
+    <footer class="mt-auto py-4 border-t border-gray-200 dark:border-gray-800 text-center text-xs text-gray-500 dark:text-gray-400 px-4 leading-relaxed">
         <span>© <span id="copyrightYear">2026</span> Qpon-M • כל הזכויות שמורות למאיר חדד. אין להעתיק או להפיץ ללא אישור.</span>
         <button onclick="openLegalModal(true)" class="mr-2 text-indigo-500 dark:text-indigo-400 underline font-bold">תנאי שימוש וזכויות יוצרים</button>
     </footer>
@@ -313,6 +320,15 @@
         <button id="scroll-bottom-btn" class="scroll-btn" title="גלול למטה"><i class="fas fa-chevron-down"></i></button>
     </div>
 
+    <!-- Image Lightbox Modal -->
+    <div id="imageLightboxModal" class="fixed inset-0 z-[80] hidden flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-black/85 backdrop-blur-sm" onclick="closeModal('imageLightboxModal')"></div>
+        <div class="relative z-10 max-w-2xl w-full flex flex-col items-center">
+            <button onclick="closeModal('imageLightboxModal')" class="mb-3 px-4 py-1.5 rounded-full bg-white/15 text-white text-sm font-bold hover:bg-white/25"><i class="fas fa-times ml-1"></i> סגור</button>
+            <img id="lightboxImg" src="" alt="תמונת כרטיס" class="max-h-[80vh] w-auto max-w-full rounded-2xl shadow-2xl border border-white/20 bg-white">
+        </div>
+    </div>
+
     <!-- Batch AI Progress Modal -->
     <div id="batchAiModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
         <div class="absolute inset-0 bg-black/70 backdrop-blur-sm"></div>
@@ -320,8 +336,9 @@
             <div class="w-14 h-14 mx-auto mb-3 rounded-full bg-purple-500/15 text-purple-400 flex items-center justify-center text-2xl">
                 <i class="fas fa-wand-magic-sparkles fa-spin"></i>
             </div>
-            <h3 class="text-xl font-bold mb-1 dark:text-white">מעדכן ומסדר הטבות עם AI</h3>
-            <p id="batchAiStatus" class="text-xs text-gray-500 dark:text-gray-400 mb-4">מתחיל סריקה...</p>
+            <h3 class="text-xl font-bold mb-1 dark:text-white">בודק, מאמת ומסדר הכל עם AI</h3>
+            <p id="batchAiStatus" class="text-xs text-gray-500 dark:text-gray-400 mb-2 break-words leading-relaxed">מתחיל סריקה ואימות רב-שלבי...</p>
+            <p id="batchAiSubStatus" class="text-[11px] text-indigo-400 mb-4 break-words"></p>
             <div class="w-full h-2.5 bg-gray-200 dark:bg-gray-800 rounded-full overflow-hidden mb-4">
                 <div id="batchAiBar" class="h-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-300" style="width: 0%"></div>
             </div>
@@ -329,7 +346,7 @@
         </div>
     </div>
 
-    <!-- Add / Edit Modal (with AI Image Extraction) -->
+    <!-- Add / Edit Modal -->
     <div id="addModal" class="fixed inset-0 z-50 hidden flex items-end md:items-center justify-center p-0 md:p-4">
         <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('addModal')"></div>
         <div class="relative w-full bg-white dark:bg-[#1e293b] rounded-t-3xl md:rounded-3xl p-6 shadow-2xl border border-gray-100 dark:border-gray-700 md:max-w-lg modal-scrollable">
@@ -350,25 +367,26 @@
                 </button>
             </div>
 
-            <div id="aiScanBanner" class="hidden mb-4 p-3 rounded-xl bg-purple-50 dark:bg-purple-900/25 border border-purple-200 dark:border-purple-700 text-xs text-purple-800 dark:text-purple-200 flex items-center justify-between gap-2">
-                <span id="aiScanStatus">✨ מנתח תמונה עם AI...</span>
+            <div id="aiScanBanner" class="hidden mb-4 p-3 rounded-xl bg-purple-50 dark:bg-purple-900/25 border border-purple-200 dark:border-purple-700 text-xs text-purple-800 dark:text-purple-200 flex flex-wrap items-center justify-between gap-2">
+                <span id="aiScanStatus" class="break-words flex-1">✨ מנתח תמונה עם AI...</span>
                 <button type="button" onclick="scanCurrentImageWithAI()" class="px-2.5 py-1 rounded-lg bg-purple-600 text-white font-bold hover:bg-purple-700">סרוק שוב</button>
             </div>
 
             <form onsubmit="handleFormSubmit(event)" class="space-y-4">
                 <input type="hidden" id="editId">
                 <div id="imagePreviewContainer" class="hidden mb-3">
-                    <div id="imagePreview" class="w-full h-32 rounded-xl bg-gray-50 dark:bg-gray-800 flex items-center justify-center overflow-hidden border border-gray-200 dark:border-gray-700 relative"></div>
+                    <div id="imagePreview" onclick="if(currentImageBase64) openImageLightbox(currentImageBase64)" class="w-full h-44 rounded-xl bg-gray-100 dark:bg-gray-900 flex items-center justify-center overflow-hidden border border-gray-200 dark:border-gray-700 relative cursor-zoom-in p-1"></div>
+                    <p class="text-[11px] text-center text-gray-400 mt-1">לחץ על התמונה להגדלה</p>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                     <div class="col-span-1 md:col-span-2">
                         <label class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">שם הכרטיס/רשת</label>
-                        <input type="text" id="addStore" placeholder="למשל: התו הזהב, BuyMe, שופרסל..." required class="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white">
+                        <input type="text" id="addStore" placeholder="למשל: התו הזהב, רעיונית - תו העל, BuyMe..." required class="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white">
                     </div>
                     <div class="col-span-1 md:col-span-2">
                         <label class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">תיאור קצר וברור</label>
-                        <input type="text" id="addTitle" placeholder="למשל: תו קנייה דיגיטלי / שובר מתנה" class="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white">
+                        <textarea id="addTitle" rows="2" placeholder="למשל: תו קנייה רב-רשתי לשימוש בסניפים ובאונליין" class="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white resize-y"></textarea>
                     </div>
                     <div>
                         <label class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">שווי (₪)</label>
@@ -383,24 +401,36 @@
                             <option value="home">🏠 לבית</option>
                         </select>
                     </div>
+                    <div class="col-span-1 md:col-span-2">
+                        <label class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">מספר כרטיס / קוד קופון</label>
+                        <input type="text" id="addCode" dir="ltr" placeholder="8010 0155 2667 9153" class="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white font-mono text-sm">
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">CVV (קוד אבטחה)</label>
+                        <input type="text" id="addCvv" dir="ltr" placeholder="169" class="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white font-mono text-sm">
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">קוד סודי / PIN / פרט נוסף</label>
+                        <input type="text" id="addPin" dir="ltr" placeholder="אופציונלי (למשל PIN)" class="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white font-mono text-sm">
+                    </div>
                     <div>
                         <label class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">תוקף</label>
                         <input type="date" id="addExp" class="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white">
                     </div>
                     <div>
-                        <label class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">קוד/ברקוד</label>
-                        <input type="text" id="addCode" placeholder="1234-5678..." class="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white font-mono text-sm">
+                        <label class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">קישור להטבה / בדיקת יתרה</label>
+                        <input type="url" id="addLink" dir="ltr" placeholder="https://..." class="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white font-mono text-sm">
                     </div>
                     <div class="col-span-1 md:col-span-2">
-                        <label class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">קישור להטבה</label>
-                        <input type="url" id="addLink" placeholder="https://..." class="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white font-mono text-sm">
+                        <label class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">הערות ודגשי מימוש (אופציונלי)</label>
+                        <textarea id="addNotes" rows="2" placeholder="למשל: תקף בסניפים בלבד / ניתן לממש באתר..." class="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white resize-y"></textarea>
                     </div>
                     <div class="col-span-1 md:col-span-2">
-                        <div class="flex justify-between items-center mb-1">
-                            <label class="text-xs text-gray-500 dark:text-gray-400 mr-1">רשימת חנויות (מופרד בפסיקים)</label>
-                            <button type="button" onclick="autoFillStoresWithAI()" class="text-[11px] font-bold text-purple-600 dark:text-purple-400 hover:underline">✨ מלא חנויות ותיאור עם AI</button>
+                        <div class="flex flex-wrap justify-between items-center gap-1 mb-1">
+                            <label class="text-xs text-gray-500 dark:text-gray-400 mr-1">רשימת חנויות אמיתיות (מופרד בפסיקים)</label>
+                            <button type="button" onclick="autoFillStoresWithAI()" class="text-[11px] font-bold text-purple-600 dark:text-purple-400 hover:underline">✨ חפש ואמת חנויות עם AI</button>
                         </div>
-                        <input type="text" id="addStores" placeholder="למשל: פוקס, קסטרו, זארה..." class="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white">
+                        <textarea id="addStores" rows="3" placeholder="למשל: שופרסל, Be פארם, פוקס, קסטרו..." class="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white resize-y"></textarea>
                     </div>
                 </div>
 
@@ -412,20 +442,20 @@
     <!-- Stores & AI Info Modal -->
     <div id="storesModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
         <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('storesModal')"></div>
-        <div class="bg-white dark:bg-[#1e293b] w-full max-w-md rounded-2xl p-6 relative z-10 shadow-2xl h-[78vh] flex flex-col border border-gray-200 dark:border-gray-700">
+        <div class="bg-white dark:bg-[#1e293b] w-full max-w-md rounded-2xl p-6 relative z-10 shadow-2xl h-[80vh] flex flex-col border border-gray-200 dark:border-gray-700">
             <button onclick="closeModal('storesModal')" class="absolute top-4 left-4 w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center"><i class="fas fa-times text-gray-500 dark:text-gray-300"></i></button>
             <button onclick="toggleStoreEditMode()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center"><i class="fas fa-edit text-indigo-500 dark:text-indigo-400" id="storeEditIcon"></i></button>
 
-            <div class="text-center mb-3 mt-1">
-                <h3 class="text-xl font-bold dark:text-white" id="storeModalTitle">רשימת חנויות</h3>
-                <p class="text-xs text-gray-500 dark:text-gray-400">תקף ברשתות הבאות:</p>
+            <div class="text-center mb-3 mt-1 px-8">
+                <h3 class="text-xl font-bold dark:text-white break-words" id="storeModalTitle">רשימת חנויות</h3>
+                <p class="text-xs text-gray-500 dark:text-gray-400" id="storeModalSubtitle">תקף ברשתות הבאות:</p>
             </div>
 
-            <button onclick="verifyCouponStoresWithAI()" class="w-full mb-3 py-2.5 px-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold flex items-center justify-center gap-2 transition">
-                <i class="fas fa-wand-magic-sparkles"></i> בדוק עם AI אילו חנויות מקבלות תו זה + תיאור מסודר
+            <button onclick="verifyCouponStoresWithAI()" id="verifySingleStoreBtn" class="w-full mb-3 py-2.5 px-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold flex items-center justify-center gap-2 transition">
+                <i class="fas fa-wand-magic-sparkles"></i> בדוק ואמת כפול עם AI אילו רשתות אמיתיות מקבלות תו זה
             </button>
 
-            <div id="aiStoreAdviceBox" class="hidden mb-3 p-3 rounded-xl bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 text-xs leading-relaxed max-h-40 overflow-y-auto"></div>
+            <div id="aiStoreAdviceBox" class="hidden mb-3 p-3 rounded-xl bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 text-xs leading-relaxed max-h-44 overflow-y-auto break-words"></div>
 
             <div id="storeSearchBar" class="relative mb-3">
                 <input type="text" id="modalSearch" onkeyup="filterStoreList()" placeholder="חפש ברשימה..." class="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-2.5 pr-9 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500">
@@ -448,13 +478,13 @@
             <button onclick="closeModal('paymentModal')" class="absolute top-4 left-4 w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center"><i class="fas fa-times text-gray-500 dark:text-gray-300"></i></button>
             <div class="text-center mb-4">
                 <h3 class="text-2xl font-black mb-1 dark:text-white">איפה להשתמש?</h3>
-                <p class="text-xs text-gray-500 dark:text-gray-400">הקלד שם חנות כדי לבדוק בארנק או לשאול את ה-AI</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">הקלד שם חנות כדי לבדוק בארנק או לשאול את ה-AI (כולל חיפוש חי)</p>
             </div>
             <div class="flex gap-2 mb-3">
-                <input type="text" id="checkStoreInput" placeholder="למשל: זארה, פוקס, שופרסל..." class="flex-1 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 py-3 px-4 rounded-xl text-base font-bold outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white" oninput="checkInterception(this.value)">
-                <button onclick="askAiWhichCouponWorks()" class="px-3.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs whitespace-nowrap"><i class="fas fa-wand-magic-sparkles"></i> בדוק ב-AI</button>
+                <input type="text" id="checkStoreInput" placeholder="למשל: זארה, פוקס, שופרסל..." class="flex-1 min-w-0 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 py-3 px-4 rounded-xl text-base font-bold outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white" oninput="checkInterception(this.value)">
+                <button onclick="askAiWhichCouponWorks()" class="px-3.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs flex-shrink-0"><i class="fas fa-wand-magic-sparkles"></i> בדוק ב-AI</button>
             </div>
-            <div id="aiInterceptionBox" class="hidden mb-3 p-3 rounded-xl bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 text-xs leading-relaxed"></div>
+            <div id="aiInterceptionBox" class="hidden mb-3 p-3 rounded-xl bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 text-xs leading-relaxed break-words max-h-44 overflow-y-auto"></div>
             <div id="interceptionResult" class="flex-1 overflow-y-auto space-y-3">
                 <div class="text-center opacity-40 mt-10"><i class="fas fa-search text-4xl mb-3"></i><p>התוצאות מהארנק יופיעו כאן</p></div>
             </div>
@@ -467,35 +497,35 @@
         <div class="relative w-full max-w-md bg-white dark:bg-[#1e293b] rounded-2xl p-6 shadow-2xl border border-gray-200 dark:border-gray-700 modal-scrollable">
             <button onclick="closeModal('aiSettingsModal')" class="absolute top-4 left-4 w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center"><i class="fas fa-times"></i></button>
             <h3 class="text-xl font-bold mb-1 dark:text-white">✨ הגדרות ומפתחות AI</h3>
-            <p class="text-xs text-gray-500 dark:text-gray-400 mb-4">המפתחות מסתנכרנים אוטומטית לענן האישי שלך ונכללים בגיבויים. לסריקת תמונות נדרש מפתח חינמי של Google Gemini.</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mb-4 leading-relaxed">המפתחות מסתנכרנים אוטומטית לענן ונכללים בגיבויים. מפתח Google Gemini חינמי מאפשר גם <strong>סריקת תמונות (מספר כרטיס + CVV)</strong> וגם <strong>חיפוש Google חי</strong> לאימות רשתות אמיתיות.</p>
 
             <div class="space-y-3 text-sm">
                 <div>
                     <label class="text-xs font-bold block mb-1">ספק מועדף</label>
                     <select id="aiProviderSelect" class="w-full p-2.5 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
-                        <option value="auto">אוטומטי (Gemini → Groq → OpenRouter → חינמי)</option>
-                        <option value="gemini">Google Gemini (מומלץ + תמונות)</option>
+                        <option value="auto">אוטומטי (Gemini + חיפוש חי → Groq → OpenRouter → חינמי)</option>
+                        <option value="gemini">Google Gemini (מומלץ + תמונות + חיפוש אינטרנט חי)</option>
                         <option value="groq">Groq (מהיר מאוד)</option>
                         <option value="openrouter">OpenRouter</option>
                         <option value="free">חינמי ללא מפתח (טקסט בלבד)</option>
                     </select>
                 </div>
                 <div>
-                    <div class="flex justify-between items-center mb-1">
+                    <div class="flex flex-wrap justify-between items-center gap-1 mb-1">
                         <label class="text-xs font-bold">Google Gemini API Key</label>
                         <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-[11px] text-indigo-500 underline font-bold">השג מפתח חינם ↗</a>
                     </div>
                     <input type="password" id="aiKeyGemini" dir="ltr" placeholder="AIzaSy..." class="w-full p-2.5 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 font-mono text-xs">
                 </div>
                 <div>
-                    <div class="flex justify-between items-center mb-1">
+                    <div class="flex flex-wrap justify-between items-center gap-1 mb-1">
                         <label class="text-xs font-bold">Groq API Key (אופציונלי)</label>
                         <a href="https://console.groq.com/keys" target="_blank" class="text-[11px] text-indigo-500 underline font-bold">השג מפתח חינם ↗</a>
                     </div>
                     <input type="password" id="aiKeyGroq" dir="ltr" placeholder="gsk_..." class="w-full p-2.5 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 font-mono text-xs">
                 </div>
                 <div>
-                    <div class="flex justify-between items-center mb-1">
+                    <div class="flex flex-wrap justify-between items-center gap-1 mb-1">
                         <label class="text-xs font-bold">OpenRouter API Key (אופציונלי)</label>
                         <a href="https://openrouter.ai/keys" target="_blank" class="text-[11px] text-indigo-500 underline font-bold">השג מפתח חינם ↗</a>
                     </div>
@@ -507,7 +537,7 @@
                 <button onclick="saveAiConfig()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-bold text-sm">שמור וסנכרן לענן</button>
                 <button onclick="testAiConnection()" class="px-4 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 py-2.5 rounded-xl font-bold text-sm">בדוק חיבור</button>
             </div>
-            <p id="aiTestResult" class="text-xs mt-2 text-center"></p>
+            <p id="aiTestResult" class="text-xs mt-2 text-center break-words"></p>
         </div>
     </div>
 
@@ -553,7 +583,6 @@
         import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, updateDoc, onSnapshot, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
-        // אדמינים מורשים בלבד
         const ADMIN_EMAILS = ["meirhadad74@gmail.com", "meirhadad75@gmail.com"];
         const STORAGE_AI_KEY = "qpon_m_ai_cfg_v1";
         const STORAGE_LEGAL_KEY = "qpon_m_legal_ack_v1";
@@ -581,11 +610,12 @@
         let trash = [];
         let userSettings = { theme: 'dark', ai: { provider: 'auto', gemini: '', groq: '', openrouter: '' } };
         let currentCategory = 'all';
+        let mainSearchQuery = '';
         let currentImageBase64 = null;
+        window.currentImageBase64 = null;
         let currentStoreEditId = null;
         let isStoreEditMode = false;
 
-        // Multi-Select & Long Press State
         let selectionMode = false;
         let selectedIds = new Set();
         let longPressTimer = null;
@@ -595,13 +625,72 @@
         let toastTimeout = null;
         let unsubscribe = null;
 
+        const sleep = (ms) => new Promise(r => setTimeout(r, ms));
         document.getElementById('copyrightYear').innerText = new Date().getFullYear();
+
+        function esc(str = "") {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
 
         function showToast(msg) {
             const t = document.getElementById('toast');
             t.innerText = msg;
             t.classList.add('show');
-            setTimeout(() => t.classList.remove('show'), 3200);
+            setTimeout(() => t.classList.remove('show'), 3400);
+        }
+
+        window.openImageLightbox = (src) => {
+            if (!src) return;
+            document.getElementById('lightboxImg').src = src;
+            document.getElementById('imageLightboxModal').classList.remove('hidden');
+        };
+
+        // --- Strict Store Sanitizer & Link Extractor (Blocks Placeholders & Garbage) ---
+        function sanitizeStoresAndExtractLink(rawStores = [], existingLink = "") {
+            let extractedLink = (existingLink || "").trim();
+            const blockedExact = [
+                "רשת 1", "רשת 2", "רשת 3", "חנות 1", "חנות 2", "מותג 1", "מותג 2",
+                "תיאור מסודר", "איפה תקף ודגשים", "וכו'", "ועוד", "וכו", "כל החנויות", "לא ידוע"
+            ];
+            const clean = [];
+            const seen = new Set();
+
+            (Array.isArray(rawStores) ? rawStores : []).forEach(entry => {
+                let s = String(entry || "").replace(/^[\-\*•\d\.\)\s]+/, "").trim();
+                if (!s) return;
+
+                // Extract URL if someone / AI dumped a balance link inside stores
+                const urlMatch = s.match(/https?:\/\/[^\s\)\]]+/i);
+                if (urlMatch) {
+                    if (!extractedLink) extractedLink = urlMatch[0];
+                    return;
+                }
+
+                // Reject placeholders, generic sentences, or instructions
+                if (/^(רשת|חנות|מותג|סניף|store|shop|brand|example)\s*\d*$/i.test(s)) return;
+                if (/(מגוון רחב|המכבדות את|לבדיקת היתרה|הלינק ל|תיאור מסודר|איפה תקף|רשתות המובילות|ניתן לממש|רשתות נוספות|ועוד עשרות|ועוד מאות|ללא מידע|לא נמצאו)/i.test(s)) return;
+                if (blockedExact.includes(s.toLowerCase())) return;
+                if (s.length < 2 || s.length > 52) return;
+
+                const norm = s.toLowerCase().replace(/\s+/g, " ");
+                if (!seen.has(norm)) {
+                    seen.add(norm);
+                    clean.push(s);
+                }
+            });
+
+            return { stores: clean, extractedLink };
+        }
+
+        function isPlaceholderDescription(desc = "") {
+            const d = String(desc || "").trim();
+            if (!d || d.length < 4) return true;
+            return /(תיאור מסודר|איפה תקף ודגשים|תיאור קצר וברור)/i.test(d);
         }
 
         function applySettingsToUI(settings) {
@@ -682,7 +771,6 @@
 
                 if (docSnap.exists()) {
                     const data = docSnap.data();
-                    // בדיקת אישור / חסימה למשתמשים שאינם אדמין
                     if (!isAdmin && targetUid === user.uid && (!data.isApproved || data.isBlocked)) {
                         document.getElementById('pendingUserEmail').innerText = user.email;
                         document.getElementById('approvalTitle').innerText = data.isBlocked ? "הגישה לחשבון נחסמה" : "ממתין לאישור מנהל";
@@ -700,7 +788,6 @@
                     renderCoupons(); updateTotal(); updateTrashBadge();
                     checkExpirations();
                 } else {
-                    // יצירת מסמך ראשוני: אדמין מאושר אוטומטית, משתמש רגיל ממתין לאישור
                     const initialDoc = {
                         ownerUid: user.uid,
                         ownerEmail: user.email || "",
@@ -767,28 +854,27 @@
                         : u.isApproved
                             ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-green-500/20 text-green-400 font-bold">מאושר</span>`
                             : `<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 font-bold">ממתין לאישור</span>`;
+                    const safeLabel = esc((u.ownerName || u.ownerEmail || 'משתמש').replace(/'/g, ''));
                     return `
                     <div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 space-y-2">
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="min-w-0">
-                                <div class="flex items-center gap-2">
-                                    <p class="font-bold text-sm truncate dark:text-white">${u.ownerName || u.ownerEmail || u.uid} ${isMe ? '(אני)' : ''}</p>
-                                    ${statusBadge}
-                                </div>
-                                <p class="text-[11px] text-gray-500 font-mono truncate">${u.ownerEmail || u.uid} • ${count} הטבות</p>
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <p class="font-bold text-sm break-words dark:text-white">${esc(u.ownerName || u.ownerEmail || u.uid)} ${isMe ? '(אני)' : ''}</p>
+                                ${statusBadge}
                             </div>
+                            <p class="text-[11px] text-gray-500 font-mono break-all">${esc(u.ownerEmail || u.uid)} • ${count} הטבות</p>
                         </div>
                         <div class="flex flex-wrap gap-1.5">
                             ${!isMe ? `
-                                <button onclick="toggleUserApproval('${u.uid}', ${!u.isApproved})" class="px-2.5 py-1 rounded-lg ${u.isApproved ? 'bg-amber-500/20 text-amber-400' : 'bg-green-600 text-white'} text-xs font-bold">${u.isApproved ? 'בטל אישור' : '✅ אשר משתמש'}</button>
-                                <button onclick="toggleUserBlock('${u.uid}', ${!u.isBlocked})" class="px-2.5 py-1 rounded-lg ${u.isBlocked ? 'bg-blue-600 text-white' : 'bg-red-500/20 text-red-400'} text-xs font-bold">${u.isBlocked ? 'שחרר חסימה' : '🚫 חסום'}</button>
+                                <button onclick="toggleUserApproval('${esc(u.uid)}', ${!u.isApproved})" class="px-2.5 py-1 rounded-lg ${u.isApproved ? 'bg-amber-500/20 text-amber-400' : 'bg-green-600 text-white'} text-xs font-bold">${u.isApproved ? 'בטל אישור' : '✅ אשר משתמש'}</button>
+                                <button onclick="toggleUserBlock('${esc(u.uid)}', ${!u.isBlocked})" class="px-2.5 py-1 rounded-lg ${u.isBlocked ? 'bg-blue-600 text-white' : 'bg-red-500/20 text-red-400'} text-xs font-bold">${u.isBlocked ? 'שחרר חסימה' : '🚫 חסום'}</button>
                             ` : ''}
-                            <button onclick="selectAdminUser('${u.uid}', '${(u.ownerName || u.ownerEmail || 'משתמש').replace(/'/g, '')}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold">פתח ארנק</button>
+                            <button onclick="selectAdminUser('${esc(u.uid)}', '${safeLabel}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold">פתח ארנק</button>
                         </div>
                     </div>`;
                 }).join('');
             } catch (err) {
-                listEl.innerHTML = `<p class="text-red-500 text-xs">שגיאה: ${err.message}. ודא שהדבקת את firestore.rules החדשים.</p>`;
+                listEl.innerHTML = `<p class="text-red-500 text-xs break-words">שגיאה: ${esc(err.message)}. ודא שהדבקת את firestore.rules החדשים.</p>`;
             }
         };
 
@@ -809,8 +895,9 @@
         };
 
         // --- Long-Press Multi-Select ---
-        window.startCardPress = (id) => {
+        window.startCardPress = (id, e) => {
             if (selectionMode) return;
+            if (e?.target?.closest('button, a, input')) return;
             longPressTimer = setTimeout(() => {
                 enterSelectionMode(id);
                 if (navigator.vibrate) navigator.vibrate(40);
@@ -847,9 +934,7 @@
             updateSelectionUI();
             renderCoupons();
         };
-        function updateSelectionUI() {
-            document.getElementById('selectedCount').innerText = selectedIds.size;
-        }
+        function updateSelectionUI() { document.getElementById('selectedCount').innerText = selectedIds.size; }
         window.deleteSelectedCoupons = async () => {
             if (!selectedIds.size) return;
             const backupC = JSON.parse(JSON.stringify(coupons));
@@ -866,7 +951,7 @@
             });
         };
 
-        // --- AI Engine & Cloud Synced Settings ---
+        // --- AI Engine (with Gemini Google Search Grounding + Vision OCR + Multi-Pass Verification) ---
         function getAiCfg() {
             return userSettings.ai || { provider: 'auto', gemini: '', groq: '', openrouter: '' };
         }
@@ -891,40 +976,59 @@
             showToast("✅ הגדרות ומפתחות AI נשמרו וסונכרנו לענן!");
         };
 
-        async function runAI(systemPrompt, userPrompt, { imageBase64 = null } = {}) {
+        async function runAI(systemPrompt, userPrompt, { imageBase64 = null, useWebSearch = false } = {}) {
             const cfg = getAiCfg();
+
             const callGemini = async () => {
                 const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
                 let lastErr = "Gemini error";
                 for (const model of models) {
-                    const parts = [{ text: `${systemPrompt}\n\n${userPrompt}` }];
-                    if (imageBase64) {
-                        const cleanB64 = imageBase64.includes(",") ? imageBase64.split(",")[1] : imageBase64;
-                        parts.push({ inline_data: { mime_type: "image/jpeg", data: cleanB64 } });
+                    const attemptModes = (useWebSearch && !imageBase64) ? [true, false] : [false];
+                    for (const withSearch of attemptModes) {
+                        const parts = [{ text: `${systemPrompt}\n\n${userPrompt}` }];
+                        if (imageBase64) {
+                            const cleanB64 = imageBase64.includes(",") ? imageBase64.split(",")[1] : imageBase64;
+                            parts.push({ inline_data: { mime_type: "image/jpeg", data: cleanB64 } });
+                        }
+                        const body = {
+                            contents: [{ parts }],
+                            generationConfig: { temperature: 0.15 }
+                        };
+                        if (withSearch) body.tools = [{ google_search: {} }];
+
+                        let res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(cfg.gemini)}`, {
+                            method: "POST", headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify(body)
+                        });
+                        if (res.status === 429) {
+                            await sleep(3500);
+                            res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(cfg.gemini)}`, {
+                                method: "POST", headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify(body)
+                            });
+                        }
+                        const json = await res.json().catch(() => ({}));
+                        if (res.ok) {
+                            const txt = json?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim();
+                            if (txt) return { text: txt, engine: `Gemini ${model}${withSearch ? ' + חיפוש חי' : ''}` };
+                        }
+                        lastErr = json?.error?.message || `HTTP ${res.status}`;
                     }
-                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(cfg.gemini)}`, {
-                        method: "POST", headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ contents: [{ parts }] })
-                    });
-                    const json = await res.json().catch(() => ({}));
-                    if (res.ok) {
-                        const txt = json?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim();
-                        if (txt) return { text: txt, engine: `Gemini (${model})` };
-                    }
-                    lastErr = json?.error?.message || `HTTP ${res.status}`;
                 }
                 throw new Error(lastErr);
             };
+
             const callOpenAiCompat = async (url, key, model) => {
                 const res = await fetch(url, {
                     method: "POST",
                     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-                    body: JSON.stringify({ model, temperature: 0.25, messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }] })
+                    body: JSON.stringify({ model, temperature: 0.15, messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }] })
                 });
                 const json = await res.json().catch(() => ({}));
                 if (!res.ok) throw new Error(json?.error?.message || `HTTP ${res.status}`);
                 return json?.choices?.[0]?.message?.content?.trim();
             };
+
             const callFree = async () => {
                 const res = await fetch("https://text.pollinations.ai/", {
                     method: "POST", headers: { "Content-Type": "application/json" },
@@ -938,6 +1042,7 @@
                 if (!cfg.gemini) throw new Error("לסריקת תמונות נדרש מפתח Gemini חינמי בהגדרות (✨).");
                 return await callGemini();
             }
+
             const runners = {
                 gemini: cfg.gemini ? callGemini : null,
                 groq: cfg.groq ? async () => ({ text: await callOpenAiCompat("https://api.groq.com/openai/v1/chat/completions", cfg.groq, "llama-3.3-70b-versatile"), engine: "Groq" }) : null,
@@ -947,6 +1052,7 @@
             const order = cfg.provider !== "auto" && runners[cfg.provider]
                 ? [cfg.provider, ...["gemini", "groq", "openrouter", "free"].filter(k => k !== cfg.provider)]
                 : ["gemini", "groq", "openrouter", "free"];
+
             const errs = [];
             for (const name of order) {
                 if (!runners[name]) continue;
@@ -958,21 +1064,126 @@
         function parseAiJson(raw) {
             const clean = String(raw || "").replace(/```json|```/gi, "").trim();
             const s = clean.indexOf("{"), e = clean.lastIndexOf("}");
-            if (s === -1 || e === -1) throw new Error("תגובת AI לא תקינה");
+            if (s === -1 || e === -1) throw new Error("תגובת AI לא הכילה JSON תקין");
             return JSON.parse(clean.slice(s, e + 1));
+        }
+
+        // --- Deep Multi-Pass Voucher Verification Engine (OCR + Live Search + Cross-Check Verification) ---
+        async function deepVerifyCouponWithAI(coupon, onStep = () => {}) {
+            const hasGemini = Boolean(getAiCfg().gemini);
+            let ocrData = {};
+
+            // Pass 0: Vision OCR (Extracts Card Number, CVV, PIN, Expiry, Value, Link from Image)
+            if (coupon.image && hasGemini) {
+                onStep("שלב 1/3: סורק תמונת כרטיס לחילוץ מספר כרטיס, CVV, תוקף ושווי...");
+                try {
+                    const ocrSys = `אתה מנוע OCR מדויק לכרטיסי מתנה, שוברים ותווי קנייה בישראל.
+חלץ אך ורק מה שרואים בתמונה בפועל. אל תמציא נתונים שלא קיימים בתמונה!
+החזר JSON תקין בלבד (ללא טקסט נוסף) עם המפתחות הבאים (השאר מחרוזת ריקה "" או 0 אם לא מופיע בתמונה):
+{"store":"","value":0,"exp":"","code":"","cvv":"","pin":"","link":""}
+הנחיות:
+- code: מספר הכרטיס או הברקוד המלא כפי שמופיע בתמונה (כולל רווחים או ספרות מלאות).
+- cvv: קוד האבטחה בן 3-4 ספרות ליד המילה CVV/CVC (לדוגמה "169").
+- pin: קוד סודי / PIN אם מודפס.
+- exp: תאריך תוקף בפורמט YYYY-MM-DD (אם כתוב רק חודש/שנה כמו 12/28 החזר 2028-12-31).`;
+                    const { text } = await runAI(ocrSys, "קרא את כל הפרטים המודפסים על השובר/כרטיס בתמונה.", { imageBase64: coupon.image });
+                    ocrData = parseAiJson(text);
+                } catch (err) {
+                    console.warn("OCR pass warning:", err);
+                }
+                await sleep(500);
+            }
+
+            const effectiveName = (coupon.store || ocrData.store || "").trim();
+
+            // Pass 1: Live Web Research for Real Israeli Stores, Accurate Description, Category & Official Link
+            onStep(hasGemini ? "שלב 2/3: מחפש ברשת האינטרנט את רשימת הרשתות הרשמית והמעודכנת..." : "שלב 1/2: מאתר רשתות ותיאור מדויק...");
+            const pass1Sys = `אתה חוקר צרכנות מומחה לתווי קנייה, שוברי מתנה ומועדוני צרכנות בישראל (כגון התו הזהב שופרסל, רעיונית - תו העל, נופשונית PLUS, BuyMe, MAX, ישראכרט, קרפור וכו').
+המשימה שלך: לבדוק בדיוק אילו רשתות וחנויות **אמיתיות ופעילות בישראל** מכבדות את התו/שובר הספציפי הזה.
+כללים קריטיים:
+1. אסור בהחלט להחזיר טקסטים דוגמתיים או גנריים כמו "רשת 1", "רשת 2", "מגוון רחב של רשתות" או קישורים בתוך מערך החנויות!
+2. אם זה תו רב-רשתי (כמו התו הזהב, רעיונית, נופשונית, BuyMe, MAX), החזר בין 15 ל-35 שמות של רשתות אמיתיות ובולטות שמכבדות אותו בישראל (לדוגמה: פוקס, קסטרו, גולף, המשביר, סטימצקי, שופרסל, Be פארם, מגה ספורט וכו' — רק אלו שבאמת מכבדות את התו הספציפי הזה!).
+3. אם זה שובר לרשת אחת בלבד (כמו קרפור), החזר את שם הרשת ותתי-הרשתות שלה בלבד.
+4. כתוב תיאור ענייני, ברור ומסודר בעברית (1-2 משפטים) המסביר מהו התו, האם הוא תקף בסניפים/אונליין ודגשים חשובים.
+5. אם ידוע קישור רשמי לבדיקת יתרה או לאתר התו — שים אותו בשדה officialLink.
+החזר JSON תקין בלבד עם המפתחות:
+{"cleanName":"","description":"","notes":"","category":"gifts","officialLink":"","stores":[]}
+(category חייב להיות אחד מ: "food", "fashion", "home", "gifts")`;
+
+            const p1Res = await runAI(
+                pass1Sys,
+                `שם התו/קופון לבדיקה: "${effectiveName}"\nתיאור קיים: "${coupon.title || ''}"\nבדוק ומצא את כל הרשתות האמיתיות בישראל שמכבדות את "${effectiveName}".`,
+                { useWebSearch: true }
+            );
+            const pass1 = parseAiJson(p1Res.text);
+            let candidateStores = sanitizeStoresAndExtractLink(pass1.stores, pass1.officialLink || coupon.link).stores;
+            await sleep(600);
+
+            // Pass 2: Independent Verification Audit (Cross-Check every store!)
+            onStep(hasGemini ? "שלב 3/3: מאמת שוב כל רשת ורשת ומוודא שאין טעויות או חוסרים..." : "שלב 2/2: מאמת ומנקה את רשימת הרשתות...");
+            const pass2Sys = `אתה מבקר איכות צרכני בישראל. קיבלת רשימת רשתות מוצעת עבור תו קנייה ישראלי.
+בצע בדיקה חוזרת וקפדנית:
+1. אמת שכל רשת ברשימה באמת מכבדת את התו "${effectiveName}" בישראל. הסר כל רשת שלא באמת מכבדת אותו או שנסגרה.
+2. הוסף רשתות מרכזיות וחשובות שבאמת מכבדות את "${effectiveName}" ושחסרות ברשימה (בלי להמציא!).
+3. ודא שאין אף ערך גנרי, אין קישורים ואין כפילויות — רק שמות נקיים של רשתות/חנויות אמיתיות.
+4. אמת שהתיאור מדויק, ברור ושימושי למשתמש.
+החזר JSON תקין בלבד עם המפתחות:
+{"verifiedStores":[],"verifiedDescription":"","verifiedNotes":"","category":"gifts","officialLink":""}`;
+
+            let pass2 = {};
+            try {
+                const p2Res = await runAI(
+                    pass2Sys,
+                    `תו/שובר: "${effectiveName}"\nרשימה לבדיקה ואימות: ${JSON.stringify(candidateStores)}\nתיאור מוצע: "${pass1.description || ''}"`,
+                    { useWebSearch: true }
+                );
+                pass2 = parseAiJson(p2Res.text);
+            } catch (err) {
+                console.warn("Pass 2 fallback to Pass 1:", err);
+                pass2 = { verifiedStores: candidateStores, verifiedDescription: pass1.description, verifiedNotes: pass1.notes, category: pass1.category, officialLink: pass1.officialLink };
+            }
+
+            // Pass 3: Strict Client-Side Cleanup & Merge
+            const oldSanitized = sanitizeStoresAndExtractLink(coupon.stores || [], coupon.link);
+            const rawVerified = (Array.isArray(pass2.verifiedStores) && pass2.verifiedStores.length)
+                ? pass2.verifiedStores
+                : candidateStores;
+            const finalClean = sanitizeStoresAndExtractLink(
+                rawVerified,
+                pass2.officialLink || pass1.officialLink || ocrData.link || oldSanitized.extractedLink
+            );
+
+            const finalDesc = !isPlaceholderDescription(pass2.verifiedDescription)
+                ? pass2.verifiedDescription.trim()
+                : (!isPlaceholderDescription(pass1.description) ? pass1.description.trim() : (coupon.title || ""));
+
+            const finalCategory = ["gifts", "food", "fashion", "home"].includes(pass2.category)
+                ? pass2.category
+                : (["gifts", "food", "fashion", "home"].includes(pass1.category) ? pass1.category : (coupon.category || "gifts"));
+
+            return {
+                engine: p1Res.engine,
+                store: (coupon.store || pass1.cleanName || ocrData.store || "").trim(),
+                title: finalDesc,
+                notes: (pass2.verifiedNotes || pass1.notes || coupon.notes || "").trim(),
+                category: finalCategory,
+                link: finalClean.extractedLink || coupon.link || "",
+                stores: finalClean.stores.length ? finalClean.stores : (oldSanitized.stores.length ? oldSanitized.stores : [effectiveName].filter(Boolean)),
+                ocr: ocrData
+            };
         }
 
         window.testAiConnection = async () => {
             await saveAiConfig();
             const out = document.getElementById('aiTestResult');
-            out.innerText = "⏳ בודק חיבור...";
+            out.innerText = "⏳ בודק חיבור וחיפוש חי...";
             try {
-                const res = await runAI("החזר JSON בלבד.", 'החזר {"ok":true}');
+                const res = await runAI("החזר JSON תקין בלבד.", 'החזר {"ok":true}', { useWebSearch: true });
                 out.innerText = `✅ עובד מצוין דרך ${res.engine}`;
             } catch (e) { out.innerText = `❌ ${e.message}`; }
         };
 
-        // --- Batch AI Update (All or Selected, including Images) ---
+        // --- Batch AI Update (All or Selected — Full 3-Step Verification + OCR + CVV) ---
         window.cancelBatchAi = () => { batchAiCancelled = true; };
 
         window.runBatchAiUpdate = async (onlySelected = false) => {
@@ -984,56 +1195,59 @@
             batchAiCancelled = false;
             const modal = document.getElementById('batchAiModal');
             const status = document.getElementById('batchAiStatus');
+            const subStatus = document.getElementById('batchAiSubStatus');
             const bar = document.getElementById('batchAiBar');
             modal.classList.remove('hidden');
 
-            const hasGemini = Boolean(getAiCfg().gemini);
             let updatedCount = 0;
 
             for (let i = 0; i < targets.length; i++) {
                 if (batchAiCancelled) break;
                 const c = targets[i];
-                status.innerText = `מעדכן (${i + 1}/${targets.length}): ${c.store}${c.image && hasGemini ? ' (כולל בדיקת תמונה)' : ''}...`;
-                bar.style.width = `${Math.round(((i) / targets.length) * 100)}%`;
+                status.innerText = `בודק ומאמת (${i + 1} מתוך ${targets.length}): ${c.store}`;
+                bar.style.width = `${Math.round((i / targets.length) * 100)}%`;
 
                 try {
-                    const useImg = Boolean(c.image && hasGemini);
-                    const sys = `אתה מומחה לשוברים ותווי קנייה בישראל. בדוק ועדכן את פרטי ההטבה בצורה מדויקת ומסודרת.
-החזר JSON תקין בלבד:
-{"store":"שם רשת/תו נקי ומדויק","title":"תיאור קצר, מסודר וברור של ההטבה (עד 12 מילים)","value":${Number(c.value) || 0},"exp":"${c.exp || '2030-01-01'}","code":"${c.code || ''}","category":"gifts|food|fashion|home","stores":["רשת 1","רשת 2","... רשימת חנויות עדכנית שבאמת מקבלות תו זה"]}`;
-                    const prompt = `פרטים נוכחיים: שם=${c.store}, תיאור=${c.title || ''}, סכום=${c.value}, תוקף=${c.exp || ''}, קוד=${c.code || ''}, חנויות=${(c.stores || []).join(', ')}. ${useImg ? 'בדוק גם את התמונה המצורפת והשלם/תקן פרטים חסרים.' : ''}`;
-                    const { text } = await runAI(sys, prompt, { imageBase64: useImg ? c.image : null });
-                    const d = parseAiJson(text);
-
+                    const result = await deepVerifyCouponWithAI(c, (stepMsg) => {
+                        subStatus.innerText = stepMsg;
+                    });
                     const idx = coupons.findIndex(x => x.id == c.id);
                     if (idx > -1) {
-                        if (d.store) coupons[idx].store = d.store;
-                        if (d.title) coupons[idx].title = d.title;
-                        if (d.value && Number(d.value) > 0 && !coupons[idx].value) coupons[idx].value = Number(d.value);
-                        if (d.exp && /^\d{4}-\d{2}-\d{2}$/.test(d.exp)) coupons[idx].exp = d.exp;
-                        if (d.code && !coupons[idx].code) coupons[idx].code = d.code;
-                        if (["gifts", "food", "fashion", "home"].includes(d.category)) coupons[idx].category = d.category;
-                        if (Array.isArray(d.stores) && d.stores.length) {
-                            coupons[idx].stores = Array.from(new Set([...d.stores, ...(coupons[idx].stores || [])]));
+                        if (result.title) coupons[idx].title = result.title;
+                        if (result.notes) coupons[idx].notes = result.notes;
+                        if (result.category) coupons[idx].category = result.category;
+                        if (result.link && !coupons[idx].link) coupons[idx].link = result.link;
+                        if (result.stores && result.stores.length) coupons[idx].stores = result.stores;
+
+                        // Fill missing card details from Vision OCR (Code, CVV, PIN, Exp, Value)
+                        const ocr = result.ocr || {};
+                        if (ocr.code && !coupons[idx].code) coupons[idx].code = String(ocr.code).trim();
+                        if (ocr.cvv && !coupons[idx].cvv) coupons[idx].cvv = String(ocr.cvv).trim();
+                        if (ocr.pin && !coupons[idx].pin) coupons[idx].pin = String(ocr.pin).trim();
+                        if (ocr.value && Number(ocr.value) > 0 && !Number(coupons[idx].value)) coupons[idx].value = Number(ocr.value);
+                        if (ocr.exp && /^\d{4}-\d{2}-\d{2}$/.test(ocr.exp) && (!coupons[idx].exp || coupons[idx].exp === '2030-01-01')) {
+                            coupons[idx].exp = ocr.exp;
                         }
                         updatedCount++;
                     }
+                    await saveToFirestore();
+                    renderCoupons(); updateTotal();
                 } catch (err) {
                     console.warn("Batch AI skip:", c.store, err);
+                    subStatus.innerText = `⚠️ דילג על ${c.store}: ${err.message}`;
                 }
+                await sleep(700);
             }
 
             bar.style.width = "100%";
-            await saveToFirestore();
-            renderCoupons(); updateTotal();
             if (onlySelected) exitSelectionMode();
             setTimeout(() => {
                 modal.classList.add('hidden');
-                showToast(batchAiCancelled ? `נעצר — עודכנו ${updatedCount} הטבות` : `✅ עודכנו וסודרו ${updatedCount} הטבות בהצלחה!`);
-            }, 400);
+                showToast(batchAiCancelled ? `נעצר — עודכנו ואומתו ${updatedCount} הטבות` : `✅ עודכנו, אומתו וסודרו ${updatedCount} הטבות בהצלחה!`);
+            }, 450);
         };
 
-        // --- Single Image AI Extraction ---
+        // --- Single Image Upload + Full AI Extraction (Card Number + CVV + Stores) ---
         window.processImage = (input) => {
             if (input.files && input.files[0]) {
                 const reader = new FileReader();
@@ -1042,11 +1256,12 @@
                     img.src = e.target.result;
                     img.onload = () => {
                         const canvas = document.createElement('canvas');
-                        const scale = Math.min(1, 900 / img.width);
+                        const scale = Math.min(1, 1000 / img.width);
                         canvas.width = img.width * scale; canvas.height = img.height * scale;
                         canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-                        currentImageBase64 = canvas.toDataURL('image/jpeg', 0.8);
-                        document.getElementById('imagePreview').innerHTML = `<img src="${currentImageBase64}" class="w-full h-full object-cover">`;
+                        currentImageBase64 = canvas.toDataURL('image/jpeg', 0.85);
+                        window.currentImageBase64 = currentImageBase64;
+                        document.getElementById('imagePreview').innerHTML = `<img src="${currentImageBase64}" class="w-full h-full object-contain">`;
                         document.getElementById('imagePreviewContainer').classList.remove('hidden');
                         scanCurrentImageWithAI();
                     };
@@ -1060,35 +1275,48 @@
             const banner = document.getElementById('aiScanBanner');
             const status = document.getElementById('aiScanStatus');
             banner.classList.remove('hidden');
-            status.innerText = "✨ סורק תמונה ומחלץ את כל פרטי ההטבה...";
+            status.innerText = "✨ סורק תמונה (מספר כרטיס, CVV, תוקף) ומאמת רשתות...";
             try {
-                const sys = `חלץ מהתמונה את כל פרטי השובר/קופון בישראל. החזר JSON תקין בלבד:
-{"store":"שם הרשת/תו","title":"תיאור קצר וברור","value":100,"exp":"YYYY-MM-DD","code":"קוד אם קיים","category":"gifts|food|fashion|home","link":"קישור אם קיים","stores":["חנות 1","חנות 2"]}`;
-                const { text, engine } = await runAI(sys, "חלץ את פרטי השובר מהתמונה.", { imageBase64: currentImageBase64 });
-                const d = parseAiJson(text);
-                if (d.store) document.getElementById('addStore').value = d.store;
-                if (d.title) document.getElementById('addTitle').value = d.title;
-                if (d.value) document.getElementById('addValue').value = Number(d.value) || 0;
-                if (d.exp && /^\d{4}-\d{2}-\d{2}$/.test(d.exp)) document.getElementById('addExp').value = d.exp;
-                if (d.code) document.getElementById('addCode').value = d.code;
-                if (["gifts", "food", "fashion", "home"].includes(d.category)) document.getElementById('addCategory').value = d.category;
-                if (d.link) document.getElementById('addLink').value = d.link;
-                if (Array.isArray(d.stores) && d.stores.length) document.getElementById('addStores').value = d.stores.join(', ');
-                status.innerText = `✅ הפרטים מולאו אוטומטית (${engine})!`;
+                const draft = {
+                    store: document.getElementById('addStore').value.trim(),
+                    title: document.getElementById('addTitle').value.trim(),
+                    link: document.getElementById('addLink').value.trim(),
+                    image: currentImageBase64
+                };
+                const res = await deepVerifyCouponWithAI(draft, (step) => { status.innerText = `✨ ${step}`; });
+                const ocr = res.ocr || {};
+                if (res.store) document.getElementById('addStore').value = res.store;
+                if (res.title) document.getElementById('addTitle').value = res.title;
+                if (ocr.value && Number(ocr.value) > 0) document.getElementById('addValue').value = Number(ocr.value);
+                if (ocr.exp && /^\d{4}-\d{2}-\d{2}$/.test(ocr.exp)) document.getElementById('addExp').value = ocr.exp;
+                if (ocr.code) document.getElementById('addCode').value = ocr.code;
+                if (ocr.cvv) document.getElementById('addCvv').value = ocr.cvv;
+                if (ocr.pin) document.getElementById('addPin').value = ocr.pin;
+                if (res.category) document.getElementById('addCategory').value = res.category;
+                if (res.link) document.getElementById('addLink').value = res.link;
+                if (res.notes) document.getElementById('addNotes').value = res.notes;
+                if (res.stores?.length) document.getElementById('addStores').value = res.stores.join(', ');
+                status.innerText = `✅ חולצו פרטי הכרטיס ואומתו ${res.stores.length} רשתות (${res.engine})!`;
             } catch (err) { status.innerText = `⚠️ ${err.message}`; }
         };
 
         window.autoFillStoresWithAI = async () => {
             const storeName = document.getElementById('addStore').value.trim();
             if (!storeName) return showToast("הקלד קודם את שם התו או הרשת");
-            showToast("✨ בודק עם AI...");
+            showToast("✨ מחפש ומאמת רשתות אמיתיות עם AI (אימות כפול)...");
             try {
-                const { text } = await runAI(`החזר JSON תקין בלבד: {"title":"תיאור קצר וברור","stores":["רשת 1","רשת 2"]}`, `אילו חנויות בישראל מקבלות: ${storeName}`);
-                const d = parseAiJson(text);
-                if (d.title && !document.getElementById('addTitle').value) document.getElementById('addTitle').value = d.title;
-                if (Array.isArray(d.stores) && d.stores.length) {
-                    document.getElementById('addStores').value = d.stores.join(', ');
-                    showToast(`✅ נמצאו ${d.stores.length} חנויות!`);
+                const res = await deepVerifyCouponWithAI({
+                    store: storeName,
+                    title: document.getElementById('addTitle').value.trim(),
+                    link: document.getElementById('addLink').value.trim()
+                });
+                if (res.title) document.getElementById('addTitle').value = res.title;
+                if (res.notes) document.getElementById('addNotes').value = res.notes;
+                if (res.link && !document.getElementById('addLink').value) document.getElementById('addLink').value = res.link;
+                if (res.category) document.getElementById('addCategory').value = res.category;
+                if (res.stores?.length) {
+                    document.getElementById('addStores').value = res.stores.join(', ');
+                    showToast(`✅ אומתו ${res.stores.length} רשתות אמיתיות!`);
                 }
             } catch (err) { showToast("❌ " + err.message); }
         };
@@ -1097,30 +1325,44 @@
             const coupon = coupons.find(c => c.id == currentStoreEditId);
             if (!coupon) return;
             const box = document.getElementById('aiStoreAdviceBox');
+            const btn = document.getElementById('verifySingleStoreBtn');
+            btn.disabled = true;
             box.classList.remove('hidden');
-            box.innerHTML = "✨ בודק עם AI אילו חנויות מקבלות את התו...";
+            box.innerHTML = "✨ מתחיל חיפוש חי ואימות כפול של כל הרשתות...";
             try {
-                const { text, engine } = await runAI(
-                    `החזר JSON תקין בלבד: {"description":"תיאור מסודר: איפה תקף ודגשים","stores":["רשת 1","רשת 2"]}`,
-                    `בדוק את השובר/תו בישראל: ${coupon.store} (${coupon.title || ''})`
-                );
-                const d = parseAiJson(text);
-                const newStores = Array.isArray(d.stores) ? d.stores : [];
+                const res = await deepVerifyCouponWithAI(coupon, (step) => {
+                    box.innerText = `✨ ${step}`;
+                });
+                window._pendingVerifiedResult = res;
                 box.innerHTML = `
-                    <div class="font-bold text-purple-600 dark:text-purple-300 mb-1">✨ סיכום AI (${engine}):</div>
-                    <p class="mb-2">${d.description || ''}</p>
-                    ${newStores.length ? `<button onclick='applyAiStoresToCurrent(${JSON.stringify(newStores)}, ${JSON.stringify(d.description || "")})' class="w-full py-1.5 rounded-lg bg-purple-600 text-white font-bold">➕ עדכן ${newStores.length} חנויות בכרטיס</button>` : ''}
+                    <div class="font-bold text-purple-600 dark:text-purple-300 mb-1">✅ אומתו ${res.stores.length} רשתות אמיתיות (${esc(res.engine)}):</div>
+                    <p class="mb-1.5 break-words font-medium">${esc(res.title)}</p>
+                    ${res.notes ? `<p class="mb-2 text-[11px] opacity-80 break-words">${esc(res.notes)}</p>` : ''}
+                    <button onclick="applyPendingAiResultToCurrent()" class="w-full py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-bold">✅ שמור והחלף ל-${res.stores.length} הרשתות המאומתות</button>
                 `;
-            } catch (err) { box.innerText = "❌ " + err.message; }
+            } catch (err) {
+                box.innerText = "❌ " + err.message;
+            } finally {
+                btn.disabled = false;
+            }
         };
 
-        window.applyAiStoresToCurrent = async (storesArr, desc) => {
+        window.applyPendingAiResultToCurrent = async () => {
+            const res = window._pendingVerifiedResult;
             const idx = coupons.findIndex(c => c.id == currentStoreEditId);
-            if (idx === -1) return;
-            coupons[idx].stores = Array.from(new Set([...(coupons[idx].stores || []), ...storesArr]));
-            if (desc && (!coupons[idx].title || coupons[idx].title === 'הטבה אישית')) coupons[idx].title = desc.slice(0, 70);
-            await saveToFirestore(); updateStoreModalUI();
-            showToast("✅ רשימת החנויות עודכנה!");
+            if (idx === -1 || !res) return;
+            coupons[idx].stores = res.stores;
+            if (res.title) coupons[idx].title = res.title;
+            if (res.notes) coupons[idx].notes = res.notes;
+            if (res.link && !coupons[idx].link) coupons[idx].link = res.link;
+            if (res.category) coupons[idx].category = res.category;
+            if (res.ocr?.cvv && !coupons[idx].cvv) coupons[idx].cvv = res.ocr.cvv;
+            if (res.ocr?.code && !coupons[idx].code) coupons[idx].code = res.ocr.code;
+            if (res.ocr?.pin && !coupons[idx].pin) coupons[idx].pin = res.ocr.pin;
+            await saveToFirestore();
+            updateStoreModalUI();
+            renderCoupons();
+            showToast(`✅ עודכנו ${res.stores.length} רשתות מאומתות ונשמר בענן!`);
         };
 
         window.askAiWhichCouponWorks = async () => {
@@ -1128,24 +1370,28 @@
             if (!q) return showToast("הקלד שם חנות לבדיקה");
             const box = document.getElementById('aiInterceptionBox');
             box.classList.remove('hidden');
-            box.innerText = `✨ בודק עם AI אילו תווים מהארנק שלך מתקבלים ב-${q}...`;
+            box.innerText = `✨ בודק בחיפוש חי אילו תווים מהארנק שלך באמת מתקבלים ב-${q}...`;
             try {
                 const summary = coupons.map(c => `${c.store} (₪${c.value})`).join(" | ");
-                const { text } = await runAI("ענה בקצרה וברור בעברית אילו תווים מהארנק מתקבלים בחנות המבוקשת בישראל.", `החנות: ${q}\nהארנק: ${summary || 'ריק'}`);
-                box.innerText = text;
+                const { text, engine } = await runAI(
+                    "אתה מומחה לתווי קנייה בישראל. בדוק במדויק אילו מהתווים בארנק של המשתמש באמת מתקבלים ברשת המבוקשת היום בישראל, וציין בבירור האם תקף בסניפים/אונליין או שיש מגבלות. אל תמציא!",
+                    `החנות לבדיקה: ${q}\nהתווים בארנק שלי: ${summary || 'הארנק ריק'}`,
+                    { useWebSearch: true }
+                );
+                box.innerHTML = `<div class="font-bold text-purple-500 mb-1">✨ תוצאת אימות (${esc(engine)}):</div><div class="whitespace-pre-line break-words">${esc(text)}</div>`;
             } catch (err) { box.innerText = "❌ " + err.message; }
         };
 
-        // --- Lossless Backup & Import (Coupons + Trash + Settings + API Keys) ---
+        // --- Lossless Backup & Import (Includes CVV, PIN, Notes, Settings & API Keys) ---
         window.downloadJsonBackup = () => {
-            const payload = { version: "qpon-m-v4", exportedAt: new Date().toISOString(), coupons, trash, settings: userSettings };
+            const payload = { version: "qpon-m-v5", exportedAt: new Date().toISOString(), coupons, trash, settings: userSettings };
             const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob);
             a.download = `qpon_m_full_backup_${new Date().toISOString().slice(0, 10)}.json`;
             a.click(); URL.revokeObjectURL(a.href);
             document.getElementById('dataMenu').classList.add('hidden');
-            showToast("✅ גיבוי מלא (כולל הגדרות ומפתחות API) ירד!");
+            showToast("✅ גיבוי מלא (כולל CVV, הגדרות ומפתחות API) ירד!");
         };
 
         window.downloadTxtBackup = () => {
@@ -1156,8 +1402,11 @@
                 `סכום: ${c.value || 0}`,
                 `תוקף: ${c.exp || ''}`,
                 `קוד: ${c.code || ''}`,
+                `CVV: ${c.cvv || ''}`,
+                `קוד סודי: ${c.pin || ''}`,
                 `קטגוריה: ${c.category || 'gifts'}`,
                 `קישור: ${c.link || ''}`,
+                `הערות: ${c.notes || ''}`,
                 `נעוץ: ${c.isPinned ? 'כן' : 'לא'}`,
                 `רשימת סניפים: ${(c.stores || []).join(', ')}`,
                 `תמונה (לא לגעת): ${c.image || ''}`,
@@ -1169,7 +1418,7 @@
             a.download = `qpon_m_backup_${new Date().toISOString().slice(0, 10)}.txt`;
             a.click(); URL.revokeObjectURL(a.href);
             document.getElementById('dataMenu').classList.add('hidden');
-            showToast("✅ קובץ טקסט (כולל הגדרות ומפתחות) ירד!");
+            showToast("✅ קובץ טקסט (כולל CVV, הגדרות ומפתחות) ירד!");
         };
 
         window.triggerUpload = () => { document.getElementById('importFileInput').click(); document.getElementById('dataMenu').classList.add('hidden'); };
@@ -1201,8 +1450,11 @@
                                 else if (k === 'סכום') item.value = parseInt(v) || 0;
                                 else if (k === 'תוקף') item.exp = v;
                                 else if (k === 'קוד') item.code = v;
+                                else if (k === 'CVV') item.cvv = v;
+                                else if (k === 'קוד סודי') item.pin = v;
                                 else if (k === 'קטגוריה') item.category = v;
                                 else if (k === 'קישור') item.link = v;
+                                else if (k === 'הערות') item.notes = v;
                                 else if (k === 'נעוץ') item.isPinned = (v === 'כן');
                                 else if (k === 'רשימת סניפים') item.stores = v ? v.split(',').map(s => s.trim()).filter(Boolean) : [];
                                 else if (k === 'תמונה (לא לגעת)') item.image = v;
@@ -1241,9 +1493,9 @@
         window.openTrashModal = () => {
             const el = document.getElementById('trashListContent');
             el.innerHTML = trash.length ? trash.map((t, i) => `
-                <div class="flex items-center justify-between p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
-                    <div><p class="font-bold text-sm dark:text-white">${t.store} (₪${t.value})</p><p class="text-[11px] text-gray-500">נמחק: ${t.deletedAt || ''}</p></div>
-                    <button onclick="restoreFromTrash(${i})" class="px-3 py-1.5 rounded-lg bg-green-600 text-white text-xs font-bold">שחזר</button>
+                <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+                    <div class="min-w-0 break-words"><p class="font-bold text-sm dark:text-white break-words">${esc(t.store)} (₪${t.value})</p><p class="text-[11px] text-gray-500">נמחק: ${esc(t.deletedAt || '')}</p></div>
+                    <button onclick="restoreFromTrash(${i})" class="px-3 py-1.5 rounded-lg flex-shrink-0 bg-green-600 text-white text-xs font-bold">שחזר</button>
                 </div>`).join('') : `<p class="text-center text-xs text-gray-400 py-8">סל המחזור ריק</p>`;
             document.getElementById('trashModal').classList.remove('hidden');
         };
@@ -1275,6 +1527,7 @@
             applySettingsToUI({ ...userSettings, theme: nextTheme });
             await saveToFirestore();
         };
+        window.onSearchInput = (val) => { mainSearchQuery = String(val || '').trim().toLowerCase(); renderCoupons(); };
         window.filterCategory = (cat, btn) => {
             currentCategory = cat;
             document.querySelectorAll('.category-chip').forEach(b => { b.classList.remove('active'); b.classList.add('bg-white', 'dark:bg-gray-800'); });
@@ -1297,21 +1550,26 @@
             document.getElementById('addCategory').value = c.category || 'gifts';
             document.getElementById('addExp').value = c.exp || '';
             document.getElementById('addCode').value = c.code || '';
+            document.getElementById('addCvv').value = c.cvv || '';
+            document.getElementById('addPin').value = c.pin || '';
             document.getElementById('addLink').value = c.link || '';
+            document.getElementById('addNotes').value = c.notes || '';
             document.getElementById('addStores').value = (c.stores || []).join(', ');
             if (c.image) {
                 currentImageBase64 = c.image;
-                document.getElementById('imagePreview').innerHTML = `<img src="${c.image}" class="w-full h-full object-cover">`;
+                window.currentImageBase64 = currentImageBase64;
+                document.getElementById('imagePreview').innerHTML = `<img src="${c.image}" class="w-full h-full object-contain">`;
                 document.getElementById('imagePreviewContainer').classList.remove('hidden');
             }
             document.getElementById('addModal').classList.remove('hidden');
             document.getElementById(`menu-${id}`)?.classList.add('hidden');
         };
         function resetForm() {
-            ['editId','addStore','addTitle','addValue','addExp','addCode','addLink','addStores','imageInput'].forEach(id => document.getElementById(id).value = '');
+            ['editId','addStore','addTitle','addValue','addExp','addCode','addCvv','addPin','addLink','addNotes','addStores','imageInput'].forEach(id => document.getElementById(id).value = '');
             document.getElementById('modalTitle').innerText = 'הוספת הטבה חדשה';
             document.getElementById('addCategory').value = 'gifts';
             currentImageBase64 = null;
+            window.currentImageBase64 = null;
             document.getElementById('imagePreview').innerHTML = '';
             document.getElementById('imagePreviewContainer').classList.add('hidden');
             document.getElementById('aiScanBanner').classList.add('hidden');
@@ -1342,7 +1600,10 @@
                 exp: document.getElementById('addExp').value || '2030-01-01',
                 category: document.getElementById('addCategory').value,
                 code: document.getElementById('addCode').value.trim(),
+                cvv: document.getElementById('addCvv').value.trim(),
+                pin: document.getElementById('addPin').value.trim(),
                 link: document.getElementById('addLink').value.trim(),
+                notes: document.getElementById('addNotes').value.trim(),
                 stores: customStores || [store],
                 image: currentImageBase64
             };
@@ -1372,7 +1633,7 @@
             const idx = coupons.findIndex(c => c.id == id);
             if (idx > -1) { coupons[idx].isPinned = !coupons[idx].isPinned; await saveToFirestore(); }
         };
-        window.copyCode = (code) => { navigator.clipboard.writeText(code).then(() => showToast("הקוד הועתק!")); };
+        window.copyCode = (val, msg = "הועתק בהצלחה!") => { navigator.clipboard.writeText(val).then(() => showToast(msg)); };
         window.openStoresModal = (id) => {
             currentStoreEditId = id; isStoreEditMode = false;
             document.getElementById('aiStoreAdviceBox').classList.add('hidden');
@@ -1384,12 +1645,13 @@
             const c = coupons.find(x => x.id == currentStoreEditId); if (!c) return;
             document.getElementById('storeModalTitle').innerText = c.store;
             const stores = c.stores || [c.store];
+            document.getElementById('storeModalSubtitle').innerText = `תקף ב-${stores.length} רשתות:`;
             document.getElementById('storeSearchBar').classList.toggle('hidden', isStoreEditMode);
             document.getElementById('addStoreContainer').classList.toggle('hidden', !isStoreEditMode);
             document.getElementById('storeEditIcon').className = isStoreEditMode ? "fas fa-check text-green-500" : "fas fa-edit text-indigo-500 dark:text-indigo-400";
             document.getElementById('storeListContent').innerHTML = isStoreEditMode
-                ? stores.map((s, idx) => `<div class="flex items-center gap-2 p-2 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700"><button onclick="removeStore(${idx})" class="w-7 h-7 rounded-full bg-red-100 text-red-500 flex items-center justify-center"><i class="fas fa-times text-xs"></i></button><input type="text" value="${s}" onchange="updateStoreName(${idx}, this.value)" class="flex-1 bg-transparent outline-none text-sm"></div>`).join('')
-                : stores.map(s => `<div class="store-item p-2.5 bg-gray-50 dark:bg-gray-800 rounded-lg flex items-center gap-2 text-sm border border-gray-100 dark:border-gray-700"><i class="fas fa-check-circle text-green-500"></i> ${s}</div>`).join('');
+                ? stores.map((s, idx) => `<div class="flex items-center gap-2 p-2 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700"><button onclick="removeStore(${idx})" class="w-7 h-7 rounded-full flex-shrink-0 bg-red-100 text-red-500 flex items-center justify-center"><i class="fas fa-times text-xs"></i></button><input type="text" value="${esc(s)}" onchange="updateStoreName(${idx}, this.value)" class="flex-1 min-w-0 bg-transparent outline-none text-sm"></div>`).join('')
+                : stores.map(s => `<div class="store-item p-2.5 bg-gray-50 dark:bg-gray-800 rounded-lg flex items-center gap-2 text-sm border border-gray-100 dark:border-gray-700 break-words"><i class="fas fa-check-circle flex-shrink-0 text-green-500"></i><span class="break-words">${esc(s)}</span></div>`).join('');
         }
         window.addNewStore = async () => {
             const inp = document.getElementById('newStoreInput'), val = inp.value.trim(); if (!val) return;
@@ -1413,8 +1675,12 @@
             const matches = coupons.filter(c => (c.store || '').toLowerCase().includes(q.toLowerCase()) || c.stores?.some(s => s.toLowerCase().includes(q.toLowerCase())));
             document.getElementById('interceptionResult').innerHTML = matches.length ? matches.map(c =>
                 `<div class="bg-white dark:bg-[#0f172a] p-4 rounded-xl border-r-4 border-green-500 shadow-sm">
-                    <div class="flex justify-between items-center"><span class="font-bold">${c.store}</span><span class="font-bold text-indigo-500">₪${c.value}</span></div>
-                    ${c.code ? `<div class="bg-gray-100 dark:bg-gray-800 p-2 text-center font-mono mt-2 rounded text-sm select-all text-indigo-400">${c.code}</div>` : ''}
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <span class="font-bold break-words">${esc(c.store)}</span>
+                        <span class="font-bold text-indigo-500 flex-shrink-0">₪${c.value}</span>
+                    </div>
+                    ${c.title ? `<p class="text-xs text-gray-500 dark:text-gray-400 mt-1 break-words">${esc(c.title)}</p>` : ''}
+                    ${c.code ? `<div dir="ltr" class="bg-gray-100 dark:bg-gray-800 p-2 text-center font-mono mt-2 rounded text-sm select-all break-all text-indigo-400">${esc(c.code)} ${c.cvv ? `| CVV: ${esc(c.cvv)}` : ''}</div>` : ''}
                 </div>`).join('') : '<div class="text-center py-8 text-gray-500 text-sm"><p>לא נמצאה התאמה ישירה — לחץ "בדוק ב-AI" למעלה!</p></div>';
         };
 
@@ -1470,11 +1736,17 @@
         function renderCoupons() {
             const container = document.getElementById('couponsContainer');
             container.innerHTML = '';
-            let filtered = coupons.filter(c => currentCategory === 'all' || c.category === currentCategory);
+            let filtered = coupons.filter(c => {
+                const catOk = currentCategory === 'all' || c.category === currentCategory;
+                if (!catOk) return false;
+                if (!mainSearchQuery) return true;
+                const hay = [c.store, c.title, c.notes, c.code, c.cvv, ...(c.stores || [])].join(' ').toLowerCase();
+                return hay.includes(mainSearchQuery);
+            });
             filtered.sort((a, b) => (b.isPinned === true) - (a.isPinned === true) || new Date(a.exp) - new Date(b.exp));
 
             if (!filtered.length) {
-                container.innerHTML = `<div class="text-center py-12 opacity-50 col-span-full"><i class="fas fa-wallet text-6xl mb-4 text-gray-500"></i><p class="text-xl">אין הטבות בארנק</p></div>`;
+                container.innerHTML = `<div class="text-center py-12 opacity-50 col-span-full"><i class="fas fa-wallet text-6xl mb-4 text-gray-500"></i><p class="text-xl">אין הטבות תואמות בארנק</p></div>`;
                 return;
             }
 
@@ -1490,25 +1762,30 @@
                 else if (isUrgent) { statusLabel = `<span class="text-[10px] bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 px-2 py-0.5 rounded-full font-bold">פג בקרוב</span>`; borderClass = 'border-red-500'; }
 
                 const cardBorder = isSelected ? 'selected-card' : (c.isPinned ? 'pinned-card' : ('border-r-4 ' + borderClass));
+                const jsSafe = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                const storeCount = (c.stores || []).length;
+
                 container.innerHTML += `
-                <div onmousedown="startCardPress(${c.id})" onmouseup="cancelCardPress()" onmouseleave="cancelCardPress()"
-                     ontouchstart="startCardPress(${c.id})" ontouchend="cancelCardPress()" ontouchmove="cancelCardPress()"
+                <div onmousedown="startCardPress(${c.id}, event)" onmouseup="cancelCardPress()" onmouseleave="cancelCardPress()"
+                     ontouchstart="startCardPress(${c.id}, event)" ontouchend="cancelCardPress()" ontouchmove="cancelCardPress()"
                      onclick="handleCardClick(${c.id}, event)"
                      class="glass p-5 rounded-3xl relative transition hover:shadow-2xl flex flex-col h-full bg-white/50 dark:bg-[#1e293b]/60 cursor-pointer ${cardBorder} ${opacityClass}">
                     ${selectionMode ? `<div class="absolute top-3 left-3 w-6 h-6 rounded-full flex items-center justify-center ${isSelected ? 'bg-purple-600 text-white' : 'bg-gray-200 dark:bg-gray-700'}"><i class="fas fa-check text-xs ${isSelected ? '' : 'opacity-0'}"></i></div>` : ''}
-                    <div class="flex justify-between items-start mb-3">
-                        <div class="flex items-start gap-3.5 flex-1 overflow-hidden">
+
+                    <!-- כותרת ולוגו (ללא חיתוך) -->
+                    <div class="flex justify-between items-start gap-2 mb-3">
+                        <div class="flex items-start gap-3.5 flex-1 min-w-0">
                             ${c.image
-                                ? `<div class="w-12 h-12 rounded-2xl bg-white dark:bg-gray-800 flex-shrink-0 overflow-hidden border border-gray-200 dark:border-gray-700"><img src="${c.image}" class="w-full h-full object-cover"></div>`
+                                ? `<button type="button" onclick="event.stopPropagation(); openImageLightbox('${jsSafe(c.image)}')" class="w-12 h-12 rounded-2xl bg-white dark:bg-gray-800 flex-shrink-0 overflow-hidden border border-gray-200 dark:border-gray-700 hover:scale-105 transition" title="הגדל תמונה"><img src="${c.image}" class="w-full h-full object-cover"></button>`
                                 : `<div class="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-gray-800 flex items-center justify-center flex-shrink-0 text-indigo-500 border border-gray-200 dark:border-gray-700"><i class="fas fa-gift text-lg"></i></div>`
                             }
-                            <div class="min-w-0 pt-0.5">
-                                <h3 class="font-bold text-lg text-gray-900 dark:text-white truncate leading-tight">${c.store}</h3>
-                                <div class="flex items-center gap-2 mt-1">${statusLabel}${c.isPinned ? '<i class="fas fa-thumbtack text-yellow-500 text-xs"></i>' : ''}</div>
+                            <div class="min-w-0 flex-1 pt-0.5">
+                                <h3 class="font-bold text-lg text-gray-900 dark:text-white leading-snug break-words">${esc(c.store)}</h3>
+                                <div class="flex flex-wrap items-center gap-2 mt-1">${statusLabel}${c.isPinned ? '<i class="fas fa-thumbtack text-yellow-500 text-xs"></i>' : ''}</div>
                             </div>
                         </div>
                         ${!selectionMode ? `
-                        <div class="relative">
+                        <div class="relative flex-shrink-0">
                             <button onclick="toggleMenu(${c.id}, event)" class="text-gray-400 hover:text-indigo-500 p-2 rounded-full"><i class="fas fa-ellipsis-v"></i></button>
                             <div id="menu-${c.id}" class="hidden absolute left-0 top-8 bg-white dark:bg-[#0f172a] shadow-xl rounded-xl z-20 w-36 border border-gray-200 dark:border-gray-700 py-1">
                                 <button onclick="openEditModal(${c.id})" class="w-full text-right px-4 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-800 flex items-center gap-2"><i class="fas fa-pen text-blue-500 w-4"></i> ערוך</button>
@@ -1516,18 +1793,53 @@
                             </div>
                         </div>` : ''}
                     </div>
-                    <div class="mt-auto pt-2 flex justify-between items-end">
-                        <div>
-                            <p class="text-xs text-gray-400 mb-1.5 font-medium truncate max-w-[155px]">${c.title || 'הטבה אישית'}</p>
-                            <span class="text-xs bg-gray-100 dark:bg-gray-700 px-2.5 py-1 rounded-lg text-gray-600 dark:text-gray-300 inline-flex items-center gap-1"><i class="far fa-calendar-alt"></i> ${new Date(c.exp).toLocaleDateString('he-IL')}</span>
-                            ${c.code ? `<div class="mt-2 flex items-center gap-1.5"><div class="text-xs font-mono text-indigo-500 bg-indigo-50 dark:bg-indigo-900/20 px-2 py-1 rounded border border-dashed border-indigo-300 dark:border-indigo-800 select-all truncate max-w-[110px]">${c.code}</div><button onclick="copyCode('${c.code}')" class="text-gray-400 hover:text-indigo-500"><i class="far fa-copy"></i></button></div>` : ''}
-                        </div>
-                        <div class="text-right">
-                            <span class="text-3xl font-black text-indigo-600 dark:text-indigo-400 block">₪${c.value}</span>
-                            <div class="flex gap-1 mt-2 justify-end">
-                                <button onclick="togglePin(${c.id})" class="w-8 h-8 rounded-full bg-yellow-50 dark:bg-yellow-900/20 text-yellow-600 flex items-center justify-center" title="נעץ"><i class="fas fa-thumbtack text-xs"></i></button>
-                                <button onclick="openStoresModal(${c.id})" class="w-8 h-8 rounded-full bg-blue-50 dark:bg-blue-900/20 text-blue-600 flex items-center justify-center" title="חנויות ובדיקת AI"><i class="fas fa-store text-xs"></i></button>
-                                ${c.link ? `<a href="${c.link}" target="_blank" class="w-8 h-8 rounded-full bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 flex items-center justify-center" title="קישור"><i class="fas fa-link text-xs"></i></a>` : ''}
+
+                    <!-- תיאור מלא והערות (ללא חיתוך) -->
+                    <p class="text-sm text-gray-700 dark:text-gray-200 mb-2 leading-relaxed break-words">${esc(c.title || 'הטבה אישית')}</p>
+                    ${c.notes ? `<p class="text-xs text-gray-500 dark:text-gray-400 mb-3 leading-relaxed break-words">💡 ${esc(c.notes)}</p>` : ''}
+
+                    <!-- פרטי כרטיס מלאים: מספר כרטיס + CVV + PIN (מוצג ישירות בעמוד הראשי!) -->
+                    ${(c.code || c.cvv || c.pin) ? `
+                    <div class="mb-3 space-y-2 bg-indigo-50/90 dark:bg-indigo-900/20 p-3 rounded-2xl border border-dashed border-indigo-300 dark:border-indigo-800">
+                        ${c.code ? `
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="min-w-0 flex-1">
+                                <span class="text-[10px] font-bold text-gray-500 dark:text-gray-400 block">מספר כרטיס / קוד:</span>
+                                <div dir="ltr" class="text-sm font-mono font-bold text-indigo-700 dark:text-indigo-300 select-all break-all text-right tracking-wider">${esc(c.code)}</div>
+                            </div>
+                            <button onclick="event.stopPropagation(); copyCode('${jsSafe(c.code)}', 'מספר הכרטיס הועתק!')" class="text-indigo-500 hover:text-indigo-400 flex-shrink-0 p-1.5 rounded-lg hover:bg-indigo-100 dark:hover:bg-indigo-800/40" title="העתק מספר כרטיס"><i class="far fa-copy"></i></button>
+                        </div>` : ''}
+                        ${(c.cvv || c.pin) ? `
+                        <div class="flex flex-wrap items-center gap-2 ${c.code ? 'pt-2 border-t border-indigo-200/70 dark:border-indigo-800/70' : ''}">
+                            ${c.cvv ? `
+                            <div class="flex items-center gap-1.5 bg-white dark:bg-gray-800/90 px-2.5 py-1 rounded-lg border border-indigo-200 dark:border-indigo-700">
+                                <span class="text-[11px] font-bold text-gray-500 dark:text-gray-400">CVV:</span>
+                                <span dir="ltr" class="text-xs font-mono font-black text-pink-600 dark:text-pink-400 select-all">${esc(c.cvv)}</span>
+                                <button onclick="event.stopPropagation(); copyCode('${jsSafe(c.cvv)}', 'CVV הועתק!')" class="text-gray-400 hover:text-indigo-500 mr-0.5" title="העתק CVV"><i class="far fa-copy text-[11px]"></i></button>
+                            </div>` : ''}
+                            ${c.pin ? `
+                            <div class="flex items-center gap-1.5 bg-white dark:bg-gray-800/90 px-2.5 py-1 rounded-lg border border-indigo-200 dark:border-indigo-700">
+                                <span class="text-[11px] font-bold text-gray-500 dark:text-gray-400">PIN:</span>
+                                <span dir="ltr" class="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 select-all break-all">${esc(c.pin)}</span>
+                                <button onclick="event.stopPropagation(); copyCode('${jsSafe(c.pin)}', 'הקוד הסודי הועתק!')" class="text-gray-400 hover:text-indigo-500 mr-0.5" title="העתק קוד סודי"><i class="far fa-copy text-[11px]"></i></button>
+                            </div>` : ''}
+                        </div>` : ''}
+                    </div>` : ''}
+
+                    <!-- תחתית: תוקף, סכום וכפתורי פעולה -->
+                    <div class="mt-auto pt-2 flex flex-wrap justify-between items-end gap-3 border-t border-gray-100 dark:border-gray-800/80">
+                        <span class="text-xs bg-gray-100 dark:bg-gray-700 px-2.5 py-1 rounded-lg text-gray-600 dark:text-gray-300 inline-flex items-center gap-1.5">
+                            <i class="far fa-calendar-alt"></i> ${new Date(c.exp).toLocaleDateString('he-IL')}
+                        </span>
+                        <div class="flex items-center gap-3 mr-auto">
+                            <span class="text-2xl md:text-3xl font-black text-indigo-600 dark:text-indigo-400">₪${c.value}</span>
+                            <div class="flex gap-1.5">
+                                <button onclick="event.stopPropagation(); togglePin(${c.id})" class="w-8 h-8 rounded-full bg-yellow-50 dark:bg-yellow-900/20 text-yellow-600 flex items-center justify-center" title="נעץ"><i class="fas fa-thumbtack text-xs"></i></button>
+                                <button onclick="event.stopPropagation(); openStoresModal(${c.id})" class="relative w-8 h-8 rounded-full bg-blue-50 dark:bg-blue-900/20 text-blue-600 flex items-center justify-center" title="חנויות מקבלות (${storeCount})">
+                                    <i class="fas fa-store text-xs"></i>
+                                    ${storeCount > 0 ? `<span class="absolute -top-1.5 -right-1.5 bg-blue-600 text-white text-[9px] font-bold px-1 rounded-full min-w-[16px]">${storeCount}</span>` : ''}
+                                </button>
+                                ${c.link ? `<a href="${esc(c.link)}" target="_blank" onclick="event.stopPropagation()" class="w-8 h-8 rounded-full bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 flex items-center justify-center" title="פתח קישור"><i class="fas fa-link text-xs"></i></a>` : ''}
                             </div>
                         </div>
                     </div>
