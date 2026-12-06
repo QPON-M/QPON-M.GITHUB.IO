@@ -334,7 +334,7 @@
         </div>
         <p class="text-[11px] text-gray-400 px-1 mb-3 break-words">💡 טיפ: לחיצה ארוכה על כרטיס פותחת בחירה מרובה. לחיצה על תמונת הכרטיס מגדילה אותה.</p>
 
-        <div id="couponsContainer" class="space-y-4 pb-12 desktop-grid"></div>
+        <div id="couponsContainer" class="space-y-4 pb-24 desktop-grid"></div>
     </main>
 
     <!-- Minimal Legal Copyright Footer -->
@@ -410,7 +410,7 @@
             <form onsubmit="handleFormSubmit(event)" class="space-y-4">
                 <input type="hidden" id="editId">
                 <div id="imagePreviewContainer" class="hidden mb-3">
-                    <div id="imagePreview" onclick="if(currentImageBase64) openImageLightbox(currentImageBase64)" class="w-full h-44 rounded-xl bg-gray-100 dark:bg-gray-900 flex items-center justify-center overflow-hidden border border-gray-200 dark:border-gray-700 relative cursor-zoom-in p-1"></div>
+                    <div id="imagePreview" onclick="openCurrentPreviewLightbox()" class="w-full h-44 rounded-xl bg-gray-100 dark:bg-gray-900 flex items-center justify-center overflow-hidden border border-gray-200 dark:border-gray-700 relative cursor-zoom-in p-1"></div>
                     <p class="text-[11px] text-center text-gray-400 mt-1">לחץ על התמונה להגדלה</p>
                 </div>
 
@@ -622,8 +622,8 @@
         import { getFirestore, doc, setDoc, updateDoc, onSnapshot, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
         const ADMIN_EMAILS = ["meirhadad74@gmail.com", "meirhadad75@gmail.com"];
-        const STORAGE_AI_KEY = "qpon_m_ai_cfg_v1";
         const STORAGE_LEGAL_KEY = "qpon_m_legal_ack_v1";
+        const STORAGE_NOTIF_KEY = "qpon_m_notif_sent_v1";
 
         const firebaseConfig = {
             apiKey: "AIzaSyA5tUBPRJDAGsktKuMw0bsxytCMyENVxhE",
@@ -643,6 +643,7 @@
         let isAdmin = false;
         let activeTargetUid = null;
         let cloudLoaded = false;
+        let lastConfirmedCloudCount = 0;
 
         let coupons = [];
         let trash = [];
@@ -657,7 +658,6 @@
         let hideExpired = false;
         let mainSearchQuery = '';
         let currentImageBase64 = null;
-        window.currentImageBase64 = null;
         let currentStoreEditId = null;
         let isStoreEditMode = false;
 
@@ -767,17 +767,19 @@
         // =========================================================================
         // 🔍 SMART FUZZY + SYNONYMS + ISRAELI RETAIL SEARCH & CATEGORY ENGINE
         // =========================================================================
+        // כל קבוצה מכילה אך ורק כתיבים/תרגומים של אותו מותג בדיוק (לעולם לא מותגים שונים או מילים קצרות ומטעות)
         const BRAND_SYNONYMS = [
-            ["אמריקן איגל", "אמריקן איגאל", "american eagle", "ae", "aerie", "ארי"],
-            ["פוקס", "fox", "קבוצת פוקס"],
-            ["פוקס הום", "fox home", "פוקס בית"],
+            ["אמריקן איגל", "american eagle", "aerie"],
+            ["פוקס", "fox"],
+            ["פוקס הום", "fox home"],
             ["טרמינל איקס", "טרמינל x", "terminal x", "terminalx"],
             ["ללין", "laline"],
             ["שילב", "shilav"],
             ["מנגו", "mango"],
             ["פוט לוקר", "foot locker", "footlocker"],
             ["צ'ילדרנס פלייס", "childrens place", "the childrens place"],
-            ["בילבונג", "billabong", "קוויקסילבר", "quiksilver"],
+            ["בילבונג", "billabong"],
+            ["קוויקסילבר", "quiksilver"],
             ["קסטרו", "castro"],
             ["הודיס", "hoodies"],
             ["אורבניקה", "urbanica"],
@@ -785,15 +787,19 @@
             ["טופ טן", "top ten", "topten"],
             ["איב רושה", "yves rocher"],
             ["זארה", "zara"],
-            ["פול אנד בר", "pull and bear", "pull&bear", "pull bear"],
+            ["זארה הום", "zara home"],
+            ["פול אנד בר", "pull and bear", "pull&bear"],
             ["ברשקה", "bershka"],
             ["סטרדיווריוס", "stradivarius"],
             ["מאסימו דוטי", "massimo dutti"],
-            ["זארה הום", "zara home"],
-            ["h&m", "hm", "אייץ אנד אם", "אייץ' אנד אם", "הייץ אנד אם"],
-            ["גולף", "golf", "פולגת", "polgat", "אינטימה", "intima"],
-            ["גולף אנד קו", "גולף קו", "golf & co", "golf and co", "כיתן", "kitan"],
-            ["רנואר", "renuar", "טוונטיפורסבן", "twentyfourseven", "24/7"],
+            ["h&m", "אייץ אנד אם", "אייץ' אנד אם"],
+            ["גולף", "golf"],
+            ["גולף אנד קו", "golf & co", "golf and co"],
+            ["כיתן", "kitan"],
+            ["פולגת", "polgat"],
+            ["אינטימה", "intima"],
+            ["רנואר", "renuar"],
+            ["טוונטיפורסבן", "twentyfourseven", "24/7"],
             ["המשביר", "המשביר לצרכן", "משביר", "mashbir"],
             ["פקטורי 54", "factory 54", "factory54"],
             ["מגה ספורט", "mega sport", "megasport"],
@@ -804,69 +810,86 @@
             ["ניו באלאנס", "new balance"],
             ["אנדר ארמור", "under armour", "under armor"],
             ["סקצ'רס", "skechers"],
-            ["קולומביה", "columbia", "למטייל", "lametayel", "ריקושט", "rikushet"],
-            ["שופרסל", "shufersal", "שופרסל דיל", "שופרסל שלי", "שופרסל אונליין"],
-            ["בי פארם", "be פארם", "be pharm", "be"],
+            ["קולומביה", "columbia"],
+            ["למטייל", "lametayel"],
+            ["ריקושט", "rikushet"],
+            ["שופרסל", "shufersal", "שופרסל דיל", "שופרסל שלי"],
+            ["בי פארם", "be פארם", "be pharm"],
             ["סופר פארם", "סופרפארם", "super pharm", "super-pharm"],
-            ["קרפור", "carrefour", "יינות ביתן", "מגה"],
+            ["קרפור", "carrefour", "קרפור מרקט", "קרפור סיטי", "קרפור היפר"],
             ["רמי לוי", "rami levy"],
             ["ויקטורי", "victory"],
             ["יוחננוף", "yohananof"],
             ["אושר עד", "osher ad"],
             ["טיב טעם", "tiv taam"],
             ["חצי חינם", "hatzi hinam"],
-            ["am:pm", "ampm", "אי אם פי אם"],
+            ["am:pm", "ampm"],
             ["איקאה", "ikea"],
             ["הום סנטר", "home center", "homecenter"],
             ["אייס", "ace"],
-            ["נעמן", "naaman", "ורדינון", "vardinon"],
+            ["נעמן", "naaman"],
+            ["ורדינון", "vardinon"],
             ["סולתם", "soltam"],
-            ["מחסני חשמל", "שקם אלקטריק", "א.ל.מ", "אלמ", "טרקלין חשמל"],
-            ["באג", "bug", "ksp", "קיי אס פי", "אייבורי", "ivory"],
+            ["מחסני חשמל", "machsanei hashmal"],
+            ["שקם אלקטריק", "shekem electric"],
+            ["באג", "bug"],
+            ["ksp", "קיי אס פי"],
+            ["אייבורי", "ivory"],
             ["סטימצקי", "steimatzky"],
             ["צומת ספרים", "tzomet sfarim"],
             ["מקדונלדס", "מקדונלד'ס", "mcdonalds", "mcdonald's"],
             ["ארומה", "aroma"],
-            ["קפה קפה", "cafe cafe", "לנדוור", "landwer", "קפה גרג", "greg", "רולדין", "roladin", "ארקפה", "arcaffe"],
-            ["בורגראנץ", "בורגר ראנץ", "burgeranch", "bbb", "מוזס", "moses"],
-            ["דומינוס", "dominos", "פיצה האט", "pizza hut"],
-            ["וולט", "wolt", "תן ביס", "10bis", "סיבוס", "cibus"],
+            ["רולדין", "roladin"],
+            ["לנדוור", "landwer"],
+            ["קפה גרג", "greg"],
+            ["דומינוס", "dominos"],
+            ["פיצה האט", "pizza hut"],
+            ["וולט", "wolt"],
+            ["תן ביס", "10bis"],
+            ["סיבוס", "cibus"],
             ["ביי מי", "ביימי", "buyme", "buy me"],
             ["התו הזהב", "תו הזהב", "tav hazahav"],
-            ["רעיונית", "תו העל", "rayunit", "raayonit"],
+            ["רעיונית", "תו העל", "rayunit"],
             ["נופשונית", "nofshonit"],
-            ["מקס", "max", "מקס גיפט"],
+            ["מקס", "max"],
             ["ישראכרט", "isracard"]
         ];
 
-        const CATEGORY_KEYWORDS = {
-            food: /\b(shufersal|carrefour|victory|rami levy|yohananof|osher ad|tiv taam|ampm|super[- ]?pharm|be pharm|aroma|mcdonald|dominos|pizza|cafe|wolt|10bis|food|supermarket|market)\b|שופרסל|קרפור|ויקטורי|רמי לוי|יוחננוף|אושר עד|טיב טעם|חצי חינם|סופר|מזון|מכולת|מסעד|קפה|ארומה|רולדין|מקדונלד|פיצה|בורגר|גלידה|פארם|אוכל|ממתקים|יין/i,
-            fashion: /\b(fox|castro|zara|american eagle|aerie|renuar|golf|hoodies|urbanica|h&m|mango|pull|bershka|stradivarius|adidas|nike|puma|skechers|mega sport|decathlon|factory 54|foot locker|terminal x|mashbir|delta|polgat|intima|columbia|tamnoon|twentyfourseven|fashion|shoes|clothing)\b|אופנה|בגדים|ביגוד|נעליים|ספורט|פוקס|קסטרו|זארה|אמריקן איגל|רנואר|גולף|הודיס|אורבניקה|מנגו|אדידס|נייקי|פומה|מגה ספורט|דקטלון|פקטורי|טרמינל|המשביר|דלתא|תמנון|פוט לוקר|הלבשה|תיקים|משקפיים|קרולינה|שעונים|תכשיטים/i,
-            home: /\b(ikea|ace|home center|fox home|golf & co|zara home|naaman|vardinon|soltam|kitan|bug|ksp|ivory|home|furniture|kitchen|electric)\b|לבית|בית|איקאה|אייס|הום סנטר|פוקס הום|גולף אנד קו|כיתן|נעמן|ורדינון|סולתם|מטבח|ריהוט|חשמל|אלקטרוניקה|מחסני חשמל|שקם|אלמ|באג|אייבורי|ספרים|סטימצקי|צומת ספרים|כלי בית|מצעים/i
+        // משמש לזיהוי קטגוריית כרטיס לפי רשימת החנויות האמיתיות שבו בלבד
+        const STORE_CATEGORY_RX = {
+            food: /\b(shufersal|carrefour|victory|rami levy|yohananof|osher ad|tiv taam|ampm|super[- ]?pharm|be pharm|aroma|mcdonald|dominos|pizza|cafe|wolt|10bis)\b|שופרסל|קרפור|ויקטורי|רמי לוי|יוחננוף|אושר עד|טיב טעם|חצי חינם|סופר פארם|בי פארם|ארומה|רולדין|מקדונלד|פיצה|בורגר|לנדוור|קפה גרג|מזון|סופרמרקט|מסעד/i,
+            fashion: /\b(fox|castro|zara|american eagle|aerie|renuar|golf|hoodies|urbanica|h&m|mango|pull|bershka|stradivarius|adidas|nike|puma|skechers|mega sport|decathlon|factory 54|foot locker|terminal x|mashbir|delta|polgat|intima|columbia|tamnoon|twentyfourseven)\b|פוקס(?! הום)|קסטרו|זארה(?! הום)|אמריקן איגל|רנואר|גולף(?! אנד)|הודיס|אורבניקה|מנגו|אדידס|נייקי|פומה|מגה ספורט|דקטלון|פקטורי|טרמינל|המשביר|דלתא|תמנון|פוט לוקר|קרולינה למקה|טופ טן|נעליים|ביגוד|אופנה/i,
+            home: /\b(ikea|ace|home center|fox home|golf & co|zara home|naaman|vardinon|soltam|kitan|bug|ksp|ivory|steimatzky)\b|איקאה|אייס|הום סנטר|פוקס הום|גולף אנד קו|כיתן|נעמן|ורדינון|סולתם|מחסני חשמל|שקם אלקטריק|באג|אייבורי|סטימצקי|צומת ספרים|כלי בית|מצעים|ריהוט/i
+        };
+
+        // חיפוש לפי קטגוריה מופעל אך ורק כשהמשתמש מקליד שם קטגוריה כללית (ולא שם מותג כמו "קרפור")
+        const GENERIC_CATEGORY_QUERIES = {
+            food: /^(סופר|סופרמרקט|מזון|אוכל|מכולת|מסעדות|מסעדה|קפה|בית קפה|פארם|food|supermarket)$/i,
+            fashion: /^(אופנה|בגדים|ביגוד|נעליים|הנעלה|ספורט|הלבשה|fashion|clothes|clothing|shoes)$/i,
+            home: /^(לבית|בית|ריהוט|רהיטים|כלי בית|מטבח|חשמל|אלקטרוניקה|ספרים|מצעים|home|furniture|kitchen|books)$/i,
+            gifts: /^(כללי|מתנות|מתנה|שוברים|תווים|גיפט קארד|gifts?|vouchers?)$/i
         };
 
         function normalizeText(str = "") {
             return String(str || "")
                 .toLowerCase()
-                .replace(/[\u0591-\u05C7]/g, "") // strip nikud
+                .replace(/[\u0591-\u05C7]/g, "")
                 .replace(/['"`׳״\-_.,:/\\()&!?+]/g, " ")
                 .replace(/\s+/g, " ")
                 .trim();
         }
 
-        // Phonetic / spelling-tolerant Hebrew normalizer (final letters + optional vav/yod)
         function phoneticNorm(str = "") {
             return normalizeText(str)
                 .replace(/ך/g, "כ").replace(/ם/g, "מ").replace(/ן/g, "נ").replace(/ף/g, "פ").replace(/ץ/g, "צ")
                 .replace(/ט/g, "ת").replace(/ק/g, "כ");
         }
 
-        // Damerau-Levenshtein distance (catches adjacent swaps like אמירקן <-> אמריקן as distance 1!)
         function damerauLevenshtein(a, b) {
             const m = a.length, n = b.length;
             if (!m) return n;
             if (!n) return m;
-            if (Math.abs(m - n) > 3) return 99;
+            if (Math.abs(m - n) > 2) return 99;
             const d = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
             for (let i = 0; i <= m; i++) d[i][0] = i;
             for (let j = 0; j <= n; j++) d[0][j] = j;
@@ -882,31 +905,36 @@
             return d[m][n];
         }
 
-        function wordSimilarity(w1, w2) {
-            if (!w1 || !w2) return 0;
-            if (w1 === w2) return 1;
-            if (w1.length >= 3 && w2.includes(w1)) return 0.92;
-            if (w2.length >= 3 && w1.includes(w2)) return 0.88;
-            const p1 = phoneticNorm(w1), p2 = phoneticNorm(w2);
-            if (p1 === p2) return 0.95;
-            const maxLen = Math.max(w1.length, w2.length);
-            if (maxLen <= 2) return 0;
-            const dist = Math.min(damerauLevenshtein(w1, w2), damerauLevenshtein(p1, p2));
-            const maxAllowed = maxLen <= 4 ? 1 : (maxLen <= 8 ? 2 : 3);
-            if (dist <= maxAllowed) return Math.max(0.68, 1 - (dist / maxLen));
+        function wordSimilarity(qWord, tWord) {
+            if (!qWord || !tWord) return 0;
+            if (qWord === tWord) return 1;
+            const p1 = phoneticNorm(qWord), p2 = phoneticNorm(tWord);
+            if (p1 === p2) return 0.96;
+            // התאמת תחילית נקייה (למשל הקלדת "קרפ" -> "קרפור", בלי לתפוס אמצע מילה לא קשורה)
+            if (qWord.length >= 3 && (tWord.startsWith(qWord) || p2.startsWith(p1))) return 0.91;
+            // מונע התאמות שגויות במילים קצרות (2-3 אותיות כמו "מגה", "באג", "מקס")
+            if (qWord.length < 4 || tWord.length < 4) return 0;
+            const maxLen = Math.max(qWord.length, tWord.length);
+            const dist = Math.min(damerauLevenshtein(qWord, tWord), damerauLevenshtein(p1, p2));
+            const maxAllowed = maxLen <= 6 ? 1 : 2;
+            if (dist <= maxAllowed) return Math.max(0.74, 1 - (dist / maxLen));
             return 0;
         }
 
         function phraseMatchScore(queryNorm, targetNorm) {
             if (!queryNorm || !targetNorm) return 0;
             if (targetNorm === queryNorm) return 100;
-            if (targetNorm.includes(queryNorm)) return 90;
-            if (queryNorm.length >= 4 && queryNorm.includes(targetNorm) && targetNorm.length >= 3) return 82;
 
             const qWords = queryNorm.split(" ").filter(w => w.length >= 2);
             const tWords = targetNorm.split(" ").filter(w => w.length >= 2);
             if (!qWords.length || !tWords.length) return 0;
 
+            // בדיקת הופעת הביטוי המלא בגבולות מילים (למשל "קרפור" בתוך "קרפור מרקט")
+            const paddedTarget = ` ${targetNorm} `;
+            const paddedQuery = ` ${queryNorm} `;
+            if (paddedTarget.includes(paddedQuery)) return 95;
+
+            // כל מילה בחיפוש חייבת להתאים למילה אמיתית ביעד
             let sum = 0;
             for (const qw of qWords) {
                 let best = 0;
@@ -914,13 +942,13 @@
                     const sim = wordSimilarity(qw, tw);
                     if (sim > best) best = sim;
                 }
-                if (best < 0.68) return 0;
+                if (best < 0.74) return 0;
                 sum += best;
             }
-            return Math.round((sum / qWords.length) * 86);
+            const avg = sum / qWords.length;
+            return Math.round(avg * 88);
         }
 
-        // Expands user query with known Hebrew/English synonyms and corrects typos
         function expandSearchQuery(rawQuery) {
             const qNorm = normalizeText(rawQuery);
             if (!qNorm) return { qNorm: "", variants: [], canonical: "" };
@@ -932,10 +960,12 @@
                 let groupBest = 0;
                 for (const alias of group) {
                     const aNorm = normalizeText(alias);
+                    // מונע הרחבה של מילה אחת לשם ארוך שונה (למשל "פוקס" לא יהפוך ל"פוקס הום")
+                    if (qNorm.split(" ").length !== aNorm.split(" ").length && !aNorm.startsWith(qNorm) && !qNorm.startsWith(aNorm)) continue;
                     const sc = phraseMatchScore(qNorm, aNorm);
                     if (sc > groupBest) groupBest = sc;
                 }
-                if (groupBest >= 74) {
+                if (groupBest >= 82) {
                     group.forEach(a => variants.add(normalizeText(a)));
                     if (groupBest > bestCanonScore) {
                         bestCanonScore = groupBest;
@@ -966,36 +996,36 @@
                 }
             };
 
-            // 1. Store/Voucher main name
+            // 1. שם התו / הכרטיס הראשי
             testCandidate(coupon.store, 1.15, "שם התו: ", coupon.store);
 
-            // 2. Accepted stores list (very high priority!)
+            // 2. רשימת החנויות המקבלות (עדיפות גבוהה ומדויקת)
             for (const st of (coupon.stores || [])) {
                 testCandidate(st, 1.1, "חנות מקבלת: ", st);
             }
 
-            // 3. Description & notes
-            testCandidate(coupon.title, 0.82, "תיאור", "");
-            testCandidate(coupon.notes, 0.78, "הערות", "");
+            // 3. תיאור והערות (רק התאמה חזקה)
+            testCandidate(coupon.title, 0.85, "תיאור", "");
+            testCandidate(coupon.notes, 0.80, "הערות", "");
 
-            // 4. Card code / CVV / Value exact partial search
+            // 4. חיפוש לפי מספר כרטיס או שווי מדויק
             const rawDigits = expanded.qNorm.replace(/\s+/g, "");
-            if (rawDigits.length >= 2) {
+            if (rawDigits.length >= 2 && /^\d+$/.test(rawDigits)) {
                 const codeClean = String(coupon.code || "").replace(/\s+/g, "").toLowerCase();
                 const valStr = String(coupon.value || "");
                 if (codeClean && codeClean.includes(rawDigits)) {
                     if (95 > bestScore) { bestScore = 95; matchedLabel = "מספר כרטיס"; }
                 } else if (valStr === rawDigits) {
-                    if (85 > bestScore) { bestScore = 85; matchedLabel = `שווי ₪${valStr}`; }
+                    if (88 > bestScore) { bestScore = 88; matchedLabel = `שווי ₪${valStr}`; }
                 }
             }
 
-            // 5. Category keyword search (e.g. user searches "בגדים" or "סופר")
-            if (bestScore < 60) {
-                for (const [catKey, rx] of Object.entries(CATEGORY_KEYWORDS)) {
+            // 5. חיפוש לפי שם קטגוריה כללית בלבד (למשל "בגדים", "סופר", "ריהוט")
+            if (bestScore < 70) {
+                for (const [catKey, rx] of Object.entries(GENERIC_CATEGORY_QUERIES)) {
                     if (rx.test(expanded.qNorm) && couponMatchesCategory(coupon, catKey)) {
-                        bestScore = 62;
-                        matchedLabel = catKey === 'fashion' ? 'קטגוריית אופנה' : (catKey === 'food' ? 'קטגוריית סופר ומזון' : 'קטגוריית בית');
+                        bestScore = 72;
+                        matchedLabel = catKey === 'fashion' ? 'קטגוריית אופנה' : (catKey === 'food' ? 'קטגוריית סופר ומזון' : (catKey === 'home' ? 'קטגוריית בית' : 'קטגוריית כללי'));
                         break;
                     }
                 }
@@ -1012,10 +1042,10 @@
             if (cat === 'pinned') return Boolean(c.isPinned);
             if (c.category === cat) return true;
 
-            // Smart multi-store category detection (so התו הזהב / רעיונית show under אופנה / מזון / לבית!)
-            if (CATEGORY_KEYWORDS[cat]) {
-                const hay = [c.store || "", c.title || "", ...(c.stores || [])].join(" , ");
-                return CATEGORY_KEYWORDS[cat].test(hay);
+            // שיוך חכם לפי רשימת החנויות האמיתיות שמוגדרות בתו בלבד (בלי משפטים כלליים בתיאור)
+            if (STORE_CATEGORY_RX[cat]) {
+                const storeHay = [c.store || "", ...(c.stores || [])].join(" , ");
+                return STORE_CATEGORY_RX[cat].test(storeHay);
             }
             return false;
         }
@@ -1024,6 +1054,9 @@
             if (!src) return;
             document.getElementById('lightboxImg').src = src;
             openModal('imageLightboxModal');
+        };
+        window.openCurrentPreviewLightbox = () => {
+            if (currentImageBase64) openImageLightbox(currentImageBase64);
         };
 
         // --- Strict Store Sanitizer & Link Extractor ---
@@ -1082,7 +1115,6 @@
             if (sortEl) sortEl.value = currentSort;
             updateHideExpiredBtnUI();
 
-            localStorage.setItem(STORAGE_AI_KEY, JSON.stringify(userSettings.ai));
             const isLight = userSettings.theme === 'light';
             document.body.classList.toggle('light', isLight);
             document.body.classList.toggle('dark', !isLight);
@@ -1109,6 +1141,7 @@
             trash = [];
             activeTargetUid = null;
             cloudLoaded = false;
+            lastConfirmedCloudCount = 0;
             exitSelectionMode();
             renderCoupons();
             updateTotal();
@@ -1263,6 +1296,7 @@
             if (unsubscribe) { unsubscribe(); unsubscribe = null; }
             activeTargetUid = targetUid;
             cloudLoaded = false;
+            lastConfirmedCloudCount = 0;
             exitSelectionMode();
 
             const hint = document.getElementById('adminActiveScopeHint');
@@ -1273,9 +1307,9 @@
 
             unsubscribe = onSnapshot(docRef, (docSnap) => {
                 document.getElementById('dataLoader').classList.add('hidden');
-                cloudLoaded = true;
 
                 if (docSnap.exists()) {
+                    cloudLoaded = true;
                     const data = docSnap.data();
                     if (!isAdmin && targetUid === user.uid && (!data.isApproved || data.isBlocked)) {
                         document.getElementById('pendingUserEmail').innerText = user.email;
@@ -1289,11 +1323,21 @@
                     document.getElementById('approvalOverlay').classList.add('hidden');
                     coupons = Array.isArray(data.coupons) ? data.coupons : [];
                     trash = Array.isArray(data.trash) ? data.trash : [];
+                    if (!docSnap.metadata.fromCache) {
+                        lastConfirmedCloudCount = coupons.length;
+                    }
                     if (data.settings) applySettingsToUI(data.settings);
-                    localStorage.setItem(`qpon_cache_${targetUid}`, JSON.stringify({ coupons, trash, settings: userSettings }));
+                    // שמירת עותק הצלה מקומי רק כשיש נתונים תקינים (לעולם לא דורס עותק הצלה בריק)
+                    if (coupons.length > 0) {
+                        try { localStorage.setItem(`qpon_safe_backup_${targetUid}`, JSON.stringify({ savedAt: new Date().toISOString(), coupons, trash, settings: userSettings })); } catch (_) {}
+                    }
                     renderCoupons(); updateTotal(); updateTrashBadge();
                     checkExpirations();
                 } else {
+                    // הגנה קריטית: לעולם לא יוצרים ארנק ריק בענן אם התשובה הגיעה ממטמון אופליין!
+                    if (docSnap.metadata.fromCache) return;
+                    cloudLoaded = true;
+                    lastConfirmedCloudCount = 0;
                     const initialDoc = {
                         ownerUid: user.uid,
                         ownerEmail: user.email || "",
@@ -1306,7 +1350,7 @@
                         settings: userSettings,
                         lastUpdated: new Date().toISOString()
                     };
-                    setDoc(docRef, initialDoc).catch(err => showToast("⚠️ שגיאת יצירת ארנק: " + err.message));
+                    setDoc(docRef, initialDoc, { merge: true }).catch(err => showToast("⚠️ שגיאת יצירת ארנק: " + err.message));
                 }
             }, (error) => {
                 document.getElementById('dataLoader').classList.add('hidden');
@@ -1314,9 +1358,14 @@
             });
         }
 
-        async function saveToFirestore() {
-            if (!user || !activeTargetUid || !cloudLoaded) return;
-            localStorage.setItem(`qpon_cache_${activeTargetUid}`, JSON.stringify({ coupons, trash, settings: userSettings }));
+        async function saveToFirestore({ allowEmpty = false } = {}) {
+            if (!user || !activeTargetUid || !cloudLoaded) return false;
+            // שכבת הגנת Anti-Wipe: חוסמת כל שמירה ריקה מקרית שלא אושרה במפורש ממחיקה יזומה
+            if (coupons.length === 0 && lastConfirmedCloudCount > 0 && !allowEmpty) {
+                console.error("Anti-Wipe guard blocked unexpected empty coupons write.");
+                showToast("🛡️ הגנת מידע: נחסמה מחיקה לא צפויה של הנתונים!");
+                return false;
+            }
             const payload = {
                 coupons,
                 trash,
@@ -1329,7 +1378,12 @@
                 payload.ownerName = user.displayName || "";
                 payload.ownerPhoto = user.photoURL || "";
             }
-            await updateDoc(doc(db, "wallets", activeTargetUid), payload);
+            await setDoc(doc(db, "wallets", activeTargetUid), payload, { merge: true });
+            lastConfirmedCloudCount = coupons.length;
+            if (coupons.length > 0) {
+                try { localStorage.setItem(`qpon_safe_backup_${activeTargetUid}`, JSON.stringify({ savedAt: new Date().toISOString(), coupons, trash, settings: userSettings })); } catch (_) {}
+            }
+            return true;
         }
 
         // --- Admin User Management & Approval ---
@@ -1443,6 +1497,7 @@
         function updateSelectionUI() { document.getElementById('selectedCount').innerText = selectedIds.size; }
         window.deleteSelectedCoupons = async () => {
             if (!selectedIds.size) return;
+            if (selectedIds.size > 1 && !confirm(`להעביר ${selectedIds.size} הטבות נבחרות לסל המחזור?`)) return;
             const backupC = JSON.parse(JSON.stringify(coupons));
             const backupT = JSON.parse(JSON.stringify(trash));
             const toDelete = coupons.filter(c => selectedIds.has(String(c.id)));
@@ -1451,9 +1506,9 @@
             if (trash.length > 60) trash.length = 60;
             exitSelectionMode();
             updateTotal(); updateTrashBadge();
-            await saveToFirestore();
+            await saveToFirestore({ allowEmpty: true });
             showUndoToast(`נמחקו ${toDelete.length} הטבות לסל המחזור`, async () => {
-                coupons = backupC; trash = backupT; await saveToFirestore();
+                coupons = backupC; trash = backupT; await saveToFirestore({ allowEmpty: true });
             });
         };
 
@@ -1477,7 +1532,6 @@
                 groq: document.getElementById('aiKeyGroq').value.trim(),
                 openrouter: document.getElementById('aiKeyOpenRouter').value.trim()
             };
-            localStorage.setItem(STORAGE_AI_KEY, JSON.stringify(userSettings.ai));
             await saveToFirestore();
             showToast("✅ הגדרות ומפתחות AI נשמרו וסונכרנו לענן!");
         };
@@ -1938,7 +1992,7 @@
 
             const scored = coupons
                 .map(c => ({ c, ...scoreCouponForQuery(c, expanded) }))
-                .filter(x => x.score >= 60)
+                .filter(x => x.score >= 70)
                 .sort((a, b) => {
                     const aExp = getCouponDateStatus(a.c).isExpired ? 1 : 0;
                     const bExp = getCouponDateStatus(b.c).isExpired ? 1 : 0;
@@ -2390,8 +2444,8 @@
             const [removed] = coupons.splice(idx, 1);
             trash.unshift({ ...removed, deletedAt: new Date().toLocaleString('he-IL') });
             renderCoupons(); updateTotal(); updateTrashBadge();
-            await saveToFirestore();
-            showUndoToast("הועבר לסל המחזור", async () => { coupons = backupC; trash = backupT; await saveToFirestore(); });
+            await saveToFirestore({ allowEmpty: true });
+            showUndoToast("הועבר לסל המחזור", async () => { coupons = backupC; trash = backupT; await saveToFirestore({ allowEmpty: true }); });
         };
 
         window.togglePin = async (id) => {
@@ -2484,10 +2538,24 @@
 
         function checkExpirations() {
             if (!("Notification" in window) || Notification.permission !== "granted") return;
+            const todayKey = new Date().toISOString().slice(0, 10);
+            let sent = {};
+            try { sent = JSON.parse(localStorage.getItem(STORAGE_NOTIF_KEY) || "{}"); } catch (_) {}
+            if (sent._date !== todayKey) sent = { _date: todayKey };
+            let changed = false;
+
             coupons.forEach(c => {
                 const st = getCouponDateStatus(c);
-                if ([90, 30, 7].includes(st.diffDays)) new Notification("Qpon-M תזכורת", { body: `ההטבה ב-${c.store} תפוג בעוד ${st.diffDays} ימים`, icon: "icon.jpg" });
+                const k = String(c.id);
+                if ([90, 30, 7].includes(st.diffDays) && !sent[k]) {
+                    new Notification("Qpon-M תזכורת", { body: `ההטבה ב-${c.store} תפוג בעוד ${st.diffDays} ימים`, icon: "icon.jpg" });
+                    sent[k] = true;
+                    changed = true;
+                }
             });
+            if (changed) {
+                try { localStorage.setItem(STORAGE_NOTIF_KEY, JSON.stringify(sent)); } catch (_) {}
+            }
         }
 
         function updateCategoryCounts() {
@@ -2569,7 +2637,7 @@
                     return couponMatchesCategory(c, currentCategory);
                 })
                 .map(c => ({ c, ...scoreCouponForQuery(c, expanded) }))
-                .filter(x => !isSearching || x.score >= 60);
+                .filter(x => !isSearching || x.score >= 70);
 
             matched = sortCouponsList(matched, isSearching);
 
