@@ -1,46 +1,47 @@
-const CACHE_NAME = 'qpon-m-v8';
-const urlsToCache = [
-  './',
-  './index.html',
-  './icon.jpg',
-  './manifest.json',
-  'https://cdn.tailwindcss.com',
-  'https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;900&display=swap',
-  'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css'
-];
+const CACHE_NAME = 'qpon-m-v9';
+const CORE_ASSETS = ['./', './index.html', './manifest.json', './icon.jpg'];
 
-self.addEventListener('install', event => {
-  self.skipWaiting();
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(urlsToCache)));
+self.addEventListener('install', (event) => {
+    self.skipWaiting();
+    event.waitUntil(
+        caches.open(CACHE_NAME).then((cache) =>
+            Promise.allSettled(CORE_ASSETS.map((u) => cache.add(new Request(u, { cache: 'no-cache' }))))
+        )
+    );
 });
 
-self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys().then(names => Promise.all(names.filter(n => n !== CACHE_NAME).map(n => caches.delete(n))))
-  );
-  return self.clients.claim();
+self.addEventListener('activate', (event) => {
+    event.waitUntil(
+        caches.keys()
+            .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+            .then(() => self.clients.claim())
+    );
 });
 
-self.addEventListener('fetch', event => {
-  const url = event.request.url;
-  if (
-    event.request.method !== 'GET' ||
-    url.includes('firestore.googleapis.com') ||
-    url.includes('identitytoolkit.googleapis.com') ||
-    url.includes('generativelanguage.googleapis.com') ||
-    url.includes('api.groq.com') ||
-    url.includes('openrouter.ai') ||
-    url.includes('text.pollinations.ai')
-  ) {
-    return;
-  }
+// Stale-While-Revalidate לקבצי האתר: נפתח תוך 0ms מהמטמון ומעדכן ברקע אוטומטית
+self.addEventListener('fetch', (event) => {
+    if (event.request.method !== 'GET') return;
+    const url = new URL(event.request.url);
+    if (url.origin !== self.location.origin || url.pathname.startsWith('/__/')) return;
 
-  if (event.request.mode === 'navigate') {
-    event.respondWith(fetch(event.request).catch(() => caches.match('./index.html')));
-    return;
-  }
+    event.respondWith(
+        caches.open(CACHE_NAME).then(async (cache) => {
+            const cached = await cache.match(event.request);
+            const networkPromise = fetch(new Request(event.request, { cache: 'no-cache' }))
+                .then((res) => {
+                    if (res && res.status === 200) cache.put(event.request, res.clone());
+                    return res;
+                })
+                .catch(() => null);
 
-  event.respondWith(
-    caches.match(event.request).then(res => res || fetch(event.request))
-  );
+            if (cached) {
+                event.waitUntil(networkPromise);
+                return cached;
+            }
+            const netRes = await networkPromise;
+            if (netRes) return netRes;
+            if (event.request.mode === 'navigate') return cache.match('./index.html');
+            return Response.error();
+        })
+    );
 });
