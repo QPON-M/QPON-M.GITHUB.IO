@@ -35,8 +35,8 @@
 
     <style>
         html { scroll-behavior: smooth; }
-        body { font-family: 'Heebo', sans-serif; -webkit-tap-highlight-color: transparent; user-select: none; }
-        input, textarea, .select-all { user-select: text; }
+        body { font-family: 'Heebo', sans-serif; -webkit-tap-highlight-color: transparent; user-select: none; overflow-x: clip; }
+        input, textarea, select, .select-all { user-select: text; }
         body.light { background: #f3f4f6; color: #1f2937; }
         body.dark { background: #0f172a; color: #f3f4f6; }
 
@@ -51,11 +51,12 @@
             border: 1px solid rgba(255, 255, 255, 0.08);
         }
 
-        .category-chip.active { background: #6366f1; color: white; border-color: #6366f1; box-shadow: 0 0 10px rgba(99, 102, 241, 0.4); }
+        .category-chip.active { background: #6366f1 !important; color: white !important; border-color: #6366f1 !important; box-shadow: 0 0 10px rgba(99, 102, 241, 0.4); }
         .loader { border: 3px solid #f3f3f3; border-top: 3px solid #6366f1; border-radius: 50%; width: 24px; height: 24px; animation: spin 1s linear infinite; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
         .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { scrollbar-width: none; }
         .pinned-card {
             border: 2px solid #eab308 !important;
             box-shadow: 0 0 15px rgba(234, 179, 8, 0.15) !important;
@@ -77,7 +78,7 @@
 
         .modal-scrollable { max-height: 88vh; overflow-y: auto; padding-bottom: 20px; }
 
-        #undoToast { transition: all 0.3s cubic-bezier(0.68, -0.55, 0.27, 1.55); }
+        #undoToast { transition: all 0.3s cubic-bezier(0.68, -0.55, 0.27, 1.55); touch-action: none; }
         #undoToast.hidden-toast { transform: translate(-50%, 100px); opacity: 0; pointer-events: none; }
         #undoToast.visible-toast { transform: translate(-50%, 0); opacity: 1; pointer-events: all; }
 
@@ -91,6 +92,8 @@
             box-shadow: 0 10px 25px rgba(0,0,0,0.35);
             transition: opacity 0.25s, bottom 0.25s;
             word-break: break-word;
+            touch-action: none;
+            cursor: grab;
         }
         #toast.show { visibility: visible; opacity: 1; bottom: 52px; }
 
@@ -171,7 +174,7 @@
             <div class="w-24 h-24 mx-auto mb-6 rounded-2xl overflow-hidden shadow-lg bg-white dark:bg-gray-800">
                 <img src="icon.jpg" onerror="this.src='https://cdn-icons-png.flaticon.com/512/6021/6021966.png'" class="w-full h-full object-cover" alt="App Icon">
             </div>
-            <h1 class="text-3xl font-black mb-2 dark:text-white">Qpon-M</h1>
+            <h1 class="text-3xl font-black mb-2 dark:text-white" dir="ltr">Qpon-M</h1>
             <p class="text-gray-500 dark:text-gray-400 mb-8 text-sm">התחבר עם Google כדי לאבטח ולסנכרן את הארנק האישי שלך בענן</p>
             <button id="googleLoginBtn" onclick="handleGoogleLogin()" class="w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 py-3.5 rounded-xl flex items-center justify-center gap-3 font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 transition shadow-sm active:scale-95">
                 <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" class="w-6 h-6">
@@ -198,32 +201,32 @@
         </div>
     </div>
 
-    <!-- Header -->
-    <header class="glass sticky top-0 z-40 px-4 md:px-6 py-3.5 flex justify-between items-center gap-2 shadow-sm backdrop-blur-md">
-        <div class="flex items-center gap-3 cursor-pointer" onclick="window.scrollTo({top:0,behavior:'smooth'})">
-            <div class="w-10 h-10 rounded-xl overflow-hidden flex-shrink-0 shadow-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+    <!-- Header (Fixed No-Wrap Single Line on Mobile) -->
+    <header class="glass sticky top-0 z-40 px-3 md:px-6 py-3 flex justify-between items-center gap-2 shadow-sm backdrop-blur-md">
+        <div class="flex items-center gap-2.5 cursor-pointer min-w-0 flex-shrink" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+            <div class="w-9 h-9 md:w-10 md:h-10 rounded-xl overflow-hidden flex-shrink-0 shadow-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
                 <img src="icon.jpg" onerror="this.src='https://cdn-icons-png.flaticon.com/512/6021/6021966.png'" class="w-full h-full object-cover" alt="Logo">
             </div>
-            <div>
-                <h1 class="text-xl font-bold tracking-tight dark:text-white leading-none">Qpon-M</h1>
-                <p class="text-[11px] opacity-80 flex items-center gap-2 dark:text-gray-300 mt-1">
-                    <span id="installBtn" class="hidden cursor-pointer text-indigo-400 font-bold hover:underline" onclick="installPWA()"><i class="fas fa-download"></i> התקן</span>
-                    <span id="connectionStatus" class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-green-500"></span> מסונכרן לענן</span>
+            <div class="min-w-0">
+                <h1 class="text-lg md:text-xl font-black tracking-tight dark:text-white leading-none whitespace-nowrap" dir="ltr">Qpon-M</h1>
+                <p class="text-[10px] md:text-[11px] opacity-80 flex items-center gap-1.5 dark:text-gray-300 mt-1 whitespace-nowrap">
+                    <span id="installBtn" class="hidden cursor-pointer text-indigo-400 font-bold hover:underline" onclick="event.stopPropagation(); installPWA()"><i class="fas fa-download"></i> התקן</span>
+                    <span id="connectionStatus" class="inline-flex items-center gap-1 whitespace-nowrap"><span class="w-2 h-2 rounded-full bg-green-500 flex-shrink-0"></span> מסונכרן לענן</span>
                 </p>
             </div>
         </div>
 
-        <div class="flex gap-1.5 md:gap-2 relative items-center">
-            <button onclick="openAiSettingsModal()" title="הגדרות ומפתחות AI" class="w-9 h-9 md:w-10 md:h-10 rounded-full glass flex items-center justify-center text-purple-600 dark:text-purple-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition">
+        <div class="flex gap-1.5 md:gap-2 relative items-center flex-shrink-0">
+            <button onclick="openAiSettingsModal()" title="הגדרות ומפתחות AI" class="w-8 h-8 md:w-10 md:h-10 rounded-full glass flex items-center justify-center text-purple-600 dark:text-purple-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition text-sm">
                 <i class="fas fa-wand-magic-sparkles"></i>
             </button>
 
-            <button onclick="openTrashModal()" title="סל מחזור לשחזור" class="w-9 h-9 md:w-10 md:h-10 rounded-full glass flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition relative">
+            <button onclick="openTrashModal()" title="סל מחזור לשחזור" class="w-8 h-8 md:w-10 md:h-10 rounded-full glass flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition relative text-sm">
                 <i class="fas fa-trash-restore"></i>
                 <span id="trashBadge" class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold px-1.5 rounded-full">0</span>
             </button>
 
-            <button onclick="toggleDataMenu(event)" title="גיבוי ושחזור" class="w-9 h-9 md:w-10 md:h-10 rounded-full glass flex items-center justify-center text-gray-600 dark:text-indigo-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition">
+            <button onclick="toggleDataMenu(event)" title="גיבוי ושחזור" class="w-8 h-8 md:w-10 md:h-10 rounded-full glass flex items-center justify-center text-gray-600 dark:text-indigo-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition text-sm">
                 <i class="fas fa-cloud-arrow-down"></i>
             </button>
 
@@ -242,12 +245,12 @@
                 </button>
             </div>
 
-            <button onclick="toggleTheme()" title="החלף ערכת נושא" class="w-9 h-9 md:w-10 md:h-10 rounded-full glass flex items-center justify-center text-gray-600 dark:text-yellow-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition">
+            <button onclick="toggleTheme()" title="החלף ערכת נושא" class="w-8 h-8 md:w-10 md:h-10 rounded-full glass flex items-center justify-center text-gray-600 dark:text-yellow-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition text-sm">
                 <i id="themeIcon" class="fas fa-sun"></i>
             </button>
 
             <div class="relative">
-                <div id="userAvatar" onclick="toggleUserMenu(event)" class="w-9 h-9 md:w-10 md:h-10 rounded-full bg-gray-200 overflow-hidden border-2 border-indigo-500 cursor-pointer hidden transition hover:scale-105"></div>
+                <div id="userAvatar" onclick="toggleUserMenu(event)" class="w-8 h-8 md:w-10 md:h-10 rounded-full bg-gray-200 overflow-hidden border-2 border-indigo-500 cursor-pointer hidden transition hover:scale-105"></div>
                 <div id="userMenuDropdown" class="hidden absolute top-12 left-0 bg-white dark:bg-[#1e293b] shadow-2xl rounded-xl border border-gray-200 dark:border-gray-700 w-64 max-w-[90vw] z-50 overflow-hidden">
                     <div class="p-3 border-b border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
                         <p id="userEmailDisplay" class="text-xs text-gray-500 dark:text-gray-400 break-all font-mono"></p>
@@ -264,13 +267,14 @@
     </header>
 
     <!-- Main -->
-    <main class="container mx-auto px-4 pt-6 max-w-md md:max-w-6xl flex-1">
+    <main class="container mx-auto px-4 pt-5 max-w-md md:max-w-6xl flex-1">
         <div id="dataLoader" class="hidden flex justify-center py-4"><div class="loader"></div></div>
 
         <div class="flex flex-wrap justify-between items-end mb-4 px-1 gap-3">
             <div>
-                <p class="text-xs text-gray-500 dark:text-gray-400 font-medium mb-1">יתרה זמינה</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400 font-medium mb-0.5">יתרה זמינה (בתוקף)</p>
                 <h2 class="text-4xl font-black text-indigo-600 dark:text-indigo-400 tracking-tight" id="totalValueDisplay">₪0</h2>
+                <p id="filteredSummaryText" class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 hidden"></p>
             </div>
             <div class="flex flex-wrap gap-2">
                 <button onclick="runBatchAiUpdate(false)" class="bg-purple-600 hover:bg-purple-700 text-white px-3.5 py-2.5 rounded-xl text-xs md:text-sm font-bold shadow-lg shadow-purple-500/25 active:scale-95 transition flex items-center gap-1.5">
@@ -282,22 +286,53 @@
             </div>
         </div>
 
-        <!-- Quick Main Search -->
-        <div class="relative mb-4 px-1">
-            <input type="text" id="mainSearchInput" oninput="onSearchInput(this.value)" placeholder="חיפוש מהיר לפי שם תו, חנות מקבלת (למשל פוקס, זארה), תיאור או מספר כרטיס..." class="w-full p-3 pr-10 rounded-2xl glass text-sm outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white placeholder-gray-400">
-            <i class="fas fa-search absolute right-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
-        </div>
-
-        <div class="flex items-center justify-between gap-2 mb-2 px-1">
-            <div class="flex gap-2 overflow-x-auto pb-2 no-scrollbar flex-1" id="categoryFilter">
-                <button onclick="filterCategory('all', this)" class="category-chip active px-4 py-1.5 rounded-full border border-gray-300 dark:border-gray-700 text-sm font-medium whitespace-nowrap transition bg-white dark:bg-gray-800">הכל</button>
-                <button onclick="filterCategory('food', this)" class="category-chip px-4 py-1.5 rounded-full border border-gray-300 dark:border-gray-700 text-sm font-medium whitespace-nowrap transition bg-white dark:bg-gray-800">🛒 סופר ומזון</button>
-                <button onclick="filterCategory('fashion', this)" class="category-chip px-4 py-1.5 rounded-full border border-gray-300 dark:border-gray-700 text-sm font-medium whitespace-nowrap transition bg-white dark:bg-gray-800">👕 אופנה</button>
-                <button onclick="filterCategory('home', this)" class="category-chip px-4 py-1.5 rounded-full border border-gray-300 dark:border-gray-700 text-sm font-medium whitespace-nowrap transition bg-white dark:bg-gray-800">🏠 לבית</button>
-                <button onclick="filterCategory('gifts', this)" class="category-chip px-4 py-1.5 rounded-full border border-gray-300 dark:border-gray-700 text-sm font-medium whitespace-nowrap transition bg-white dark:bg-gray-800">🎁 כללי</button>
+        <!-- Smart Search + Sort Toolbar -->
+        <div class="flex flex-col md:flex-row gap-2.5 mb-3 px-1">
+            <div class="relative flex-1">
+                <input type="text" id="mainSearchInput" oninput="onSearchInput(this.value)" placeholder="חיפוש חכם: שם תו, חנות (אמריקן איגל, פוקס, זארה), קטגוריה, קוד..." class="w-full p-3 pr-10 pl-9 rounded-2xl glass text-sm outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white placeholder-gray-400">
+                <i class="fas fa-search absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                <button id="clearMainSearchBtn" onclick="clearMainSearch()" class="hidden absolute left-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300 text-xs flex items-center justify-center hover:bg-gray-300 dark:hover:bg-gray-600" title="נקה חיפוש"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="flex items-center gap-2">
+                <div class="relative flex-1 md:flex-initial">
+                    <select id="sortSelect" onchange="changeSort(this.value)" class="w-full md:w-auto p-3 pr-9 pl-4 rounded-2xl glass text-xs md:text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white cursor-pointer">
+                        <option value="smart">מיון: מומלץ (נעוצים + תוקף)</option>
+                        <option value="value_desc">שווי: מהגבוה לנמוך (₪↓)</option>
+                        <option value="value_asc">שווי: מהנמוך לגבוה (₪↑)</option>
+                        <option value="exp_asc">תוקף: פג הכי קרוב קודם</option>
+                        <option value="exp_desc">תוקף: הכי ארוך קודם</option>
+                        <option value="stores_desc">הכי הרבה חנויות מקבלות</option>
+                        <option value="name_asc">שם: א-ת (A-Z)</option>
+                        <option value="name_desc">שם: ת-א (Z-A)</option>
+                        <option value="newest">נוסף לאחרונה (חדש קודם)</option>
+                        <option value="oldest">נוסף ראשון (ישן קודם)</option>
+                        <option value="category">לפי קטגוריה</option>
+                    </select>
+                    <i class="fas fa-arrow-down-wide-short absolute right-3 top-1/2 -translate-y-1/2 text-indigo-400 pointer-events-none text-xs"></i>
+                </div>
+                <button id="toggleHideExpiredBtn" onclick="toggleHideExpired()" class="px-3 py-3 rounded-2xl glass text-xs font-bold whitespace-nowrap transition text-gray-600 dark:text-gray-300 border border-gray-300 dark:border-gray-700" title="הסתר או הצג תווים שפג תוקפם">
+                    <i class="fas fa-eye-slash ml-1"></i> <span>הסתר פגי תוקף</span>
+                </button>
             </div>
         </div>
-        <p class="text-[11px] text-gray-400 px-1 mb-3 break-words">💡 טיפ: לחיצה ארוכה על כרטיס פותחת בחירה מרובה למחיקה או אימות AI. לחיצה על תמונת הכרטיס מגדילה אותה.</p>
+
+        <!-- Smart Search Suggestion Hint -->
+        <div id="searchFuzzyHint" class="hidden mb-3 mx-1 px-3 py-2 rounded-xl bg-indigo-500/10 border border-indigo-500/30 text-xs text-indigo-300 flex flex-wrap items-center justify-between gap-2"></div>
+
+        <!-- Smart Category Filter Chips (With Live Counts & Multi-Store Support) -->
+        <div class="flex items-center justify-between gap-2 mb-2 px-1">
+            <div class="flex gap-2 overflow-x-auto pb-2 no-scrollbar flex-1" id="categoryFilter">
+                <button onclick="filterCategory('all', this)" data-cat="all" class="category-chip active px-3.5 py-1.5 rounded-full border border-gray-300 dark:border-gray-700 text-xs md:text-sm font-medium whitespace-nowrap transition bg-white dark:bg-gray-800">הכל <span class="opacity-75 text-[11px]" id="cnt-cat-all"></span></button>
+                <button onclick="filterCategory('food', this)" data-cat="food" class="category-chip px-3.5 py-1.5 rounded-full border border-gray-300 dark:border-gray-700 text-xs md:text-sm font-medium whitespace-nowrap transition bg-white dark:bg-gray-800">🛒 סופר ומזון <span class="opacity-75 text-[11px]" id="cnt-cat-food"></span></button>
+                <button onclick="filterCategory('fashion', this)" data-cat="fashion" class="category-chip px-3.5 py-1.5 rounded-full border border-gray-300 dark:border-gray-700 text-xs md:text-sm font-medium whitespace-nowrap transition bg-white dark:bg-gray-800">👕 אופנה <span class="opacity-75 text-[11px]" id="cnt-cat-fashion"></span></button>
+                <button onclick="filterCategory('home', this)" data-cat="home" class="category-chip px-3.5 py-1.5 rounded-full border border-gray-300 dark:border-gray-700 text-xs md:text-sm font-medium whitespace-nowrap transition bg-white dark:bg-gray-800">🏠 לבית <span class="opacity-75 text-[11px]" id="cnt-cat-home"></span></button>
+                <button onclick="filterCategory('gifts', this)" data-cat="gifts" class="category-chip px-3.5 py-1.5 rounded-full border border-gray-300 dark:border-gray-700 text-xs md:text-sm font-medium whitespace-nowrap transition bg-white dark:bg-gray-800">🎁 כללי <span class="opacity-75 text-[11px]" id="cnt-cat-gifts"></span></button>
+                <button onclick="filterCategory('expiring', this)" data-cat="expiring" class="category-chip px-3.5 py-1.5 rounded-full border border-gray-300 dark:border-gray-700 text-xs md:text-sm font-medium whitespace-nowrap transition bg-white dark:bg-gray-800">⏳ פג בקרוב <span class="opacity-75 text-[11px]" id="cnt-cat-expiring"></span></button>
+                <button onclick="filterCategory('pinned', this)" data-cat="pinned" class="category-chip px-3.5 py-1.5 rounded-full border border-gray-300 dark:border-gray-700 text-xs md:text-sm font-medium whitespace-nowrap transition bg-white dark:bg-gray-800">📌 נעוצים <span class="opacity-75 text-[11px]" id="cnt-cat-pinned"></span></button>
+                <button onclick="filterCategory('expired', this)" data-cat="expired" class="category-chip px-3.5 py-1.5 rounded-full border border-gray-300 dark:border-gray-700 text-xs md:text-sm font-medium whitespace-nowrap transition bg-white dark:bg-gray-800">🚫 פג תוקף <span class="opacity-75 text-[11px]" id="cnt-cat-expired"></span></button>
+            </div>
+        </div>
+        <p class="text-[11px] text-gray-400 px-1 mb-3 break-words">💡 טיפ: לחיצה ארוכה על כרטיס פותחת בחירה מרובה. לחיצה על תמונת הכרטיס מגדילה אותה.</p>
 
         <div id="couponsContainer" class="space-y-4 pb-12 desktop-grid"></div>
     </main>
@@ -393,7 +428,7 @@
                         <input type="number" id="addValue" placeholder="0" class="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white">
                     </div>
                     <div>
-                        <label class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">קטגוריה</label>
+                        <label class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">קטגוריה ראשית</label>
                         <select id="addCategory" class="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white">
                             <option value="gifts">🎁 כללי</option>
                             <option value="food">🛒 מזון</option>
@@ -442,7 +477,7 @@
     <!-- Stores & AI Info Modal -->
     <div id="storesModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
         <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('storesModal')"></div>
-        <div class="bg-white dark:bg-[#1e293b] w-full max-w-md rounded-2xl p-6 relative z-10 shadow-2xl h-[80vh] flex flex-col border border-gray-200 dark:border-gray-700">
+        <div class="bg-white dark:bg-[#1e293b] w-full max-w-md rounded-2xl p-6 relative z-10 shadow-2xl h-[82vh] flex flex-col border border-gray-200 dark:border-gray-700">
             <button onclick="closeModal('storesModal')" class="absolute top-4 left-4 w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center"><i class="fas fa-times text-gray-500 dark:text-gray-300"></i></button>
             <button onclick="toggleStoreEditMode()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center"><i class="fas fa-edit text-indigo-500 dark:text-indigo-400" id="storeEditIcon"></i></button>
 
@@ -458,7 +493,7 @@
             <div id="aiStoreAdviceBox" class="hidden mb-3 p-3 rounded-xl bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 text-xs leading-relaxed max-h-44 overflow-y-auto break-words"></div>
 
             <div id="storeSearchBar" class="relative mb-3">
-                <input type="text" id="modalSearch" onkeyup="filterStoreList()" placeholder="חפש ברשימה..." class="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-2.5 pr-9 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                <input type="text" id="modalSearch" oninput="filterStoreList()" placeholder="חיפוש חכם ברשימה (עברית/אנגלית/דומה)..." class="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-2.5 pr-9 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500">
                 <i class="fas fa-search absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
             </div>
 
@@ -471,22 +506,25 @@
         </div>
     </div>
 
-    <!-- Payment Simulator + AI Store Check Modal -->
+    <!-- Payment Simulator + Smart Fuzzy & AI Store Check Modal -->
     <div id="paymentModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
         <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('paymentModal')"></div>
-        <div class="relative w-full bg-white dark:bg-[#1e293b] rounded-2xl p-6 shadow-2xl h-[78vh] flex flex-col md:max-w-md border border-gray-200 dark:border-gray-700">
+        <div class="relative w-full bg-white dark:bg-[#1e293b] rounded-2xl p-5 md:p-6 shadow-2xl h-[84vh] flex flex-col md:max-w-lg border border-gray-200 dark:border-gray-700">
             <button onclick="closeModal('paymentModal')" class="absolute top-4 left-4 w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center"><i class="fas fa-times text-gray-500 dark:text-gray-300"></i></button>
             <div class="text-center mb-4">
                 <h3 class="text-2xl font-black mb-1 dark:text-white">איפה להשתמש?</h3>
-                <p class="text-xs text-gray-500 dark:text-gray-400">הקלד שם חנות כדי לבדוק בארנק או לשאול את ה-AI (כולל חיפוש חי)</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">מזהה חנויות גם עם טעויות הקלדה / אנגלית + אימות חי ב-AI</p>
             </div>
             <div class="flex gap-2 mb-3">
-                <input type="text" id="checkStoreInput" placeholder="למשל: זארה, פוקס, שופרסל..." class="flex-1 min-w-0 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 py-3 px-4 rounded-xl text-base font-bold outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white" oninput="checkInterception(this.value)">
-                <button onclick="askAiWhichCouponWorks()" class="px-3.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs flex-shrink-0"><i class="fas fa-wand-magic-sparkles"></i> בדוק ב-AI</button>
+                <div class="relative flex-1 min-w-0">
+                    <input type="text" id="checkStoreInput" placeholder="למשל: אמריקן איגל, זארה, פוקס, שופרסל..." class="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 py-3 px-4 pl-8 rounded-xl text-base font-bold outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white" oninput="checkInterception(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();askAiWhichCouponWorks();}">
+                    <button id="clearCheckStoreBtn" onclick="clearInterceptionSearch()" class="hidden absolute left-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-300 text-xs flex items-center justify-center"><i class="fas fa-times"></i></button>
+                </div>
+                <button id="btnAskAiStore" onclick="askAiWhichCouponWorks()" class="px-3.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs flex-shrink-0 flex items-center gap-1.5"><i class="fas fa-wand-magic-sparkles"></i> בדוק ב-AI</button>
             </div>
-            <div id="aiInterceptionBox" class="hidden mb-3 p-3 rounded-xl bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 text-xs leading-relaxed break-words max-h-44 overflow-y-auto"></div>
-            <div id="interceptionResult" class="flex-1 overflow-y-auto space-y-3">
-                <div class="text-center opacity-40 mt-10"><i class="fas fa-search text-4xl mb-3"></i><p>התוצאות מהארנק יופיעו כאן</p></div>
+            <div id="interceptionMetaHint" class="hidden mb-2 px-3 py-1.5 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-[11px] text-indigo-300 font-medium"></div>
+            <div id="interceptionResult" class="flex-1 overflow-y-auto space-y-3 pr-0.5">
+                <div class="text-center opacity-40 mt-10"><i class="fas fa-search text-4xl mb-3"></i><p>הקלד שם חנות כדי לראות מיד אילו תווים מתאימים</p></div>
             </div>
         </div>
     </div>
@@ -608,8 +646,15 @@
 
         let coupons = [];
         let trash = [];
-        let userSettings = { theme: 'dark', ai: { provider: 'auto', gemini: '', groq: '', openrouter: '' } };
+        let userSettings = {
+            theme: 'dark',
+            sortBy: 'smart',
+            hideExpired: false,
+            ai: { provider: 'auto', gemini: '', groq: '', openrouter: '' }
+        };
         let currentCategory = 'all';
+        let currentSort = 'smart';
+        let hideExpired = false;
         let mainSearchQuery = '';
         let currentImageBase64 = null;
         window.currentImageBase64 = null;
@@ -622,7 +667,8 @@
         let batchAiCancelled = false;
 
         let undoCallback = null;
-        let toastTimeout = null;
+        let undoToastTimeout = null;
+        let simpleToastTimeout = null;
         let unsubscribe = null;
 
         const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -637,20 +683,350 @@
                 .replace(/'/g, "&#39;");
         }
 
+        function jsSafe(s = "") {
+            return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' ');
+        }
+
+        // Safe local YYYY-MM-DD parser (no timezone shift or Invalid Date)
+        function parseLocalDate(str) {
+            if (!str) return null;
+            const m = String(str).match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+            const d = new Date(str);
+            return isNaN(d.getTime()) ? null : d;
+        }
+
+        function getCouponDateStatus(c) {
+            const expDate = parseLocalDate(c.exp);
+            if (!expDate) return { expDate: null, isExpired: false, isUrgent: false, diffDays: 9999 };
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            expDate.setHours(0, 0, 0, 0);
+            const diffDays = Math.ceil((expDate - today) / 86400000);
+            return {
+                expDate,
+                isExpired: diffDays < 0,
+                isUrgent: diffDays >= 0 && diffDays <= 90,
+                diffDays
+            };
+        }
+
+        // Safe Markdown-to-HTML formatter (so raw ### or ** never appear)
+        function formatSafeMarkdown(raw = "") {
+            return esc(raw)
+                .replace(/^#{1,4}\s*(.+)$/gm, '<div class="font-bold text-indigo-400 mt-2 mb-1">$1</div>')
+                .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+                .replace(/^\s*[\*\-]\s+(.+)$/gm, '<div class="pr-2">• $1</div>')
+                .replace(/\n/g, '<br>');
+        }
+
+        // Swipe-to-dismiss for toasts
+        function attachSwipeDismiss(el, onDismiss) {
+            if (!el) return;
+            let startX = 0, dx = 0, dragging = false;
+            el.addEventListener('pointerdown', (e) => {
+                if (e.target.closest('button')) return;
+                dragging = true; startX = e.clientX; dx = 0;
+                el.style.transition = 'none';
+            });
+            el.addEventListener('pointermove', (e) => {
+                if (!dragging) return;
+                dx = e.clientX - startX;
+                if (Math.abs(dx) > 6) {
+                    el.style.transform = `translate(calc(-50% + ${dx}px), 0)`;
+                    el.style.opacity = String(Math.max(0.15, 1 - Math.abs(dx) / 160));
+                }
+            });
+            const end = () => {
+                if (!dragging) return;
+                dragging = false;
+                el.style.transition = '';
+                if (Math.abs(dx) >= 45) {
+                    onDismiss();
+                    el.style.transform = '';
+                    el.style.opacity = '';
+                } else {
+                    el.style.transform = '';
+                    el.style.opacity = '';
+                }
+            };
+            el.addEventListener('pointerup', end);
+            el.addEventListener('pointercancel', end);
+        }
+
         function showToast(msg) {
             const t = document.getElementById('toast');
+            clearTimeout(simpleToastTimeout);
+            t.style.transform = '';
+            t.style.opacity = '';
             t.innerText = msg;
             t.classList.add('show');
-            setTimeout(() => t.classList.remove('show'), 3400);
+            simpleToastTimeout = setTimeout(() => t.classList.remove('show'), 3400);
+        }
+
+        // =========================================================================
+        // 🔍 SMART FUZZY + SYNONYMS + ISRAELI RETAIL SEARCH & CATEGORY ENGINE
+        // =========================================================================
+        const BRAND_SYNONYMS = [
+            ["אמריקן איגל", "אמריקן איגאל", "american eagle", "ae", "aerie", "ארי"],
+            ["פוקס", "fox", "קבוצת פוקס"],
+            ["פוקס הום", "fox home", "פוקס בית"],
+            ["טרמינל איקס", "טרמינל x", "terminal x", "terminalx"],
+            ["ללין", "laline"],
+            ["שילב", "shilav"],
+            ["מנגו", "mango"],
+            ["פוט לוקר", "foot locker", "footlocker"],
+            ["צ'ילדרנס פלייס", "childrens place", "the childrens place"],
+            ["בילבונג", "billabong", "קוויקסילבר", "quiksilver"],
+            ["קסטרו", "castro"],
+            ["הודיס", "hoodies"],
+            ["אורבניקה", "urbanica"],
+            ["קרולינה למקה", "carolina lemke"],
+            ["טופ טן", "top ten", "topten"],
+            ["איב רושה", "yves rocher"],
+            ["זארה", "zara"],
+            ["פול אנד בר", "pull and bear", "pull&bear", "pull bear"],
+            ["ברשקה", "bershka"],
+            ["סטרדיווריוס", "stradivarius"],
+            ["מאסימו דוטי", "massimo dutti"],
+            ["זארה הום", "zara home"],
+            ["h&m", "hm", "אייץ אנד אם", "אייץ' אנד אם", "הייץ אנד אם"],
+            ["גולף", "golf", "פולגת", "polgat", "אינטימה", "intima"],
+            ["גולף אנד קו", "גולף קו", "golf & co", "golf and co", "כיתן", "kitan"],
+            ["רנואר", "renuar", "טוונטיפורסבן", "twentyfourseven", "24/7"],
+            ["המשביר", "המשביר לצרכן", "משביר", "mashbir"],
+            ["פקטורי 54", "factory 54", "factory54"],
+            ["מגה ספורט", "mega sport", "megasport"],
+            ["דקטלון", "decathlon"],
+            ["אדידס", "adidas"],
+            ["נייקי", "נייק", "nike"],
+            ["פומה", "puma"],
+            ["ניו באלאנס", "new balance"],
+            ["אנדר ארמור", "under armour", "under armor"],
+            ["סקצ'רס", "skechers"],
+            ["קולומביה", "columbia", "למטייל", "lametayel", "ריקושט", "rikushet"],
+            ["שופרסל", "shufersal", "שופרסל דיל", "שופרסל שלי", "שופרסל אונליין"],
+            ["בי פארם", "be פארם", "be pharm", "be"],
+            ["סופר פארם", "סופרפארם", "super pharm", "super-pharm"],
+            ["קרפור", "carrefour", "יינות ביתן", "מגה"],
+            ["רמי לוי", "rami levy"],
+            ["ויקטורי", "victory"],
+            ["יוחננוף", "yohananof"],
+            ["אושר עד", "osher ad"],
+            ["טיב טעם", "tiv taam"],
+            ["חצי חינם", "hatzi hinam"],
+            ["am:pm", "ampm", "אי אם פי אם"],
+            ["איקאה", "ikea"],
+            ["הום סנטר", "home center", "homecenter"],
+            ["אייס", "ace"],
+            ["נעמן", "naaman", "ורדינון", "vardinon"],
+            ["סולתם", "soltam"],
+            ["מחסני חשמל", "שקם אלקטריק", "א.ל.מ", "אלמ", "טרקלין חשמל"],
+            ["באג", "bug", "ksp", "קיי אס פי", "אייבורי", "ivory"],
+            ["סטימצקי", "steimatzky"],
+            ["צומת ספרים", "tzomet sfarim"],
+            ["מקדונלדס", "מקדונלד'ס", "mcdonalds", "mcdonald's"],
+            ["ארומה", "aroma"],
+            ["קפה קפה", "cafe cafe", "לנדוור", "landwer", "קפה גרג", "greg", "רולדין", "roladin", "ארקפה", "arcaffe"],
+            ["בורגראנץ", "בורגר ראנץ", "burgeranch", "bbb", "מוזס", "moses"],
+            ["דומינוס", "dominos", "פיצה האט", "pizza hut"],
+            ["וולט", "wolt", "תן ביס", "10bis", "סיבוס", "cibus"],
+            ["ביי מי", "ביימי", "buyme", "buy me"],
+            ["התו הזהב", "תו הזהב", "tav hazahav"],
+            ["רעיונית", "תו העל", "rayunit", "raayonit"],
+            ["נופשונית", "nofshonit"],
+            ["מקס", "max", "מקס גיפט"],
+            ["ישראכרט", "isracard"]
+        ];
+
+        const CATEGORY_KEYWORDS = {
+            food: /\b(shufersal|carrefour|victory|rami levy|yohananof|osher ad|tiv taam|ampm|super[- ]?pharm|be pharm|aroma|mcdonald|dominos|pizza|cafe|wolt|10bis|food|supermarket|market)\b|שופרסל|קרפור|ויקטורי|רמי לוי|יוחננוף|אושר עד|טיב טעם|חצי חינם|סופר|מזון|מכולת|מסעד|קפה|ארומה|רולדין|מקדונלד|פיצה|בורגר|גלידה|פארם|אוכל|ממתקים|יין/i,
+            fashion: /\b(fox|castro|zara|american eagle|aerie|renuar|golf|hoodies|urbanica|h&m|mango|pull|bershka|stradivarius|adidas|nike|puma|skechers|mega sport|decathlon|factory 54|foot locker|terminal x|mashbir|delta|polgat|intima|columbia|tamnoon|twentyfourseven|fashion|shoes|clothing)\b|אופנה|בגדים|ביגוד|נעליים|ספורט|פוקס|קסטרו|זארה|אמריקן איגל|רנואר|גולף|הודיס|אורבניקה|מנגו|אדידס|נייקי|פומה|מגה ספורט|דקטלון|פקטורי|טרמינל|המשביר|דלתא|תמנון|פוט לוקר|הלבשה|תיקים|משקפיים|קרולינה|שעונים|תכשיטים/i,
+            home: /\b(ikea|ace|home center|fox home|golf & co|zara home|naaman|vardinon|soltam|kitan|bug|ksp|ivory|home|furniture|kitchen|electric)\b|לבית|בית|איקאה|אייס|הום סנטר|פוקס הום|גולף אנד קו|כיתן|נעמן|ורדינון|סולתם|מטבח|ריהוט|חשמל|אלקטרוניקה|מחסני חשמל|שקם|אלמ|באג|אייבורי|ספרים|סטימצקי|צומת ספרים|כלי בית|מצעים/i
+        };
+
+        function normalizeText(str = "") {
+            return String(str || "")
+                .toLowerCase()
+                .replace(/[\u0591-\u05C7]/g, "") // strip nikud
+                .replace(/['"`׳״\-_.,:/\\()&!?+]/g, " ")
+                .replace(/\s+/g, " ")
+                .trim();
+        }
+
+        // Phonetic / spelling-tolerant Hebrew normalizer (final letters + optional vav/yod)
+        function phoneticNorm(str = "") {
+            return normalizeText(str)
+                .replace(/ך/g, "כ").replace(/ם/g, "מ").replace(/ן/g, "נ").replace(/ף/g, "פ").replace(/ץ/g, "צ")
+                .replace(/ט/g, "ת").replace(/ק/g, "כ");
+        }
+
+        // Damerau-Levenshtein distance (catches adjacent swaps like אמירקן <-> אמריקן as distance 1!)
+        function damerauLevenshtein(a, b) {
+            const m = a.length, n = b.length;
+            if (!m) return n;
+            if (!n) return m;
+            if (Math.abs(m - n) > 3) return 99;
+            const d = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+            for (let i = 0; i <= m; i++) d[i][0] = i;
+            for (let j = 0; j <= n; j++) d[0][j] = j;
+            for (let i = 1; i <= m; i++) {
+                for (let j = 1; j <= n; j++) {
+                    const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+                    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+                    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+                        d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + cost);
+                    }
+                }
+            }
+            return d[m][n];
+        }
+
+        function wordSimilarity(w1, w2) {
+            if (!w1 || !w2) return 0;
+            if (w1 === w2) return 1;
+            if (w1.length >= 3 && w2.includes(w1)) return 0.92;
+            if (w2.length >= 3 && w1.includes(w2)) return 0.88;
+            const p1 = phoneticNorm(w1), p2 = phoneticNorm(w2);
+            if (p1 === p2) return 0.95;
+            const maxLen = Math.max(w1.length, w2.length);
+            if (maxLen <= 2) return 0;
+            const dist = Math.min(damerauLevenshtein(w1, w2), damerauLevenshtein(p1, p2));
+            const maxAllowed = maxLen <= 4 ? 1 : (maxLen <= 8 ? 2 : 3);
+            if (dist <= maxAllowed) return Math.max(0.68, 1 - (dist / maxLen));
+            return 0;
+        }
+
+        function phraseMatchScore(queryNorm, targetNorm) {
+            if (!queryNorm || !targetNorm) return 0;
+            if (targetNorm === queryNorm) return 100;
+            if (targetNorm.includes(queryNorm)) return 90;
+            if (queryNorm.length >= 4 && queryNorm.includes(targetNorm) && targetNorm.length >= 3) return 82;
+
+            const qWords = queryNorm.split(" ").filter(w => w.length >= 2);
+            const tWords = targetNorm.split(" ").filter(w => w.length >= 2);
+            if (!qWords.length || !tWords.length) return 0;
+
+            let sum = 0;
+            for (const qw of qWords) {
+                let best = 0;
+                for (const tw of tWords) {
+                    const sim = wordSimilarity(qw, tw);
+                    if (sim > best) best = sim;
+                }
+                if (best < 0.68) return 0;
+                sum += best;
+            }
+            return Math.round((sum / qWords.length) * 86);
+        }
+
+        // Expands user query with known Hebrew/English synonyms and corrects typos
+        function expandSearchQuery(rawQuery) {
+            const qNorm = normalizeText(rawQuery);
+            if (!qNorm) return { qNorm: "", variants: [], canonical: "" };
+            const variants = new Set([qNorm]);
+            let canonical = "";
+            let bestCanonScore = 0;
+
+            for (const group of BRAND_SYNONYMS) {
+                let groupBest = 0;
+                for (const alias of group) {
+                    const aNorm = normalizeText(alias);
+                    const sc = phraseMatchScore(qNorm, aNorm);
+                    if (sc > groupBest) groupBest = sc;
+                }
+                if (groupBest >= 74) {
+                    group.forEach(a => variants.add(normalizeText(a)));
+                    if (groupBest > bestCanonScore) {
+                        bestCanonScore = groupBest;
+                        canonical = group[0];
+                    }
+                }
+            }
+            return { qNorm, variants: Array.from(variants), canonical };
+        }
+
+        function scoreCouponForQuery(coupon, expanded) {
+            if (!expanded.qNorm) return { score: 1, matchedLabel: "" };
+            let bestScore = 0;
+            let matchedLabel = "";
+
+            const testCandidate = (text, weight, labelPrefix, displayVal) => {
+                const tNorm = normalizeText(text);
+                if (!tNorm) return;
+                for (const v of expanded.variants) {
+                    const s = phraseMatchScore(v, tNorm);
+                    if (s > 0) {
+                        const weighted = s * weight;
+                        if (weighted > bestScore) {
+                            bestScore = weighted;
+                            matchedLabel = displayVal ? `${labelPrefix}${displayVal}` : labelPrefix;
+                        }
+                    }
+                }
+            };
+
+            // 1. Store/Voucher main name
+            testCandidate(coupon.store, 1.15, "שם התו: ", coupon.store);
+
+            // 2. Accepted stores list (very high priority!)
+            for (const st of (coupon.stores || [])) {
+                testCandidate(st, 1.1, "חנות מקבלת: ", st);
+            }
+
+            // 3. Description & notes
+            testCandidate(coupon.title, 0.82, "תיאור", "");
+            testCandidate(coupon.notes, 0.78, "הערות", "");
+
+            // 4. Card code / CVV / Value exact partial search
+            const rawDigits = expanded.qNorm.replace(/\s+/g, "");
+            if (rawDigits.length >= 2) {
+                const codeClean = String(coupon.code || "").replace(/\s+/g, "").toLowerCase();
+                const valStr = String(coupon.value || "");
+                if (codeClean && codeClean.includes(rawDigits)) {
+                    if (95 > bestScore) { bestScore = 95; matchedLabel = "מספר כרטיס"; }
+                } else if (valStr === rawDigits) {
+                    if (85 > bestScore) { bestScore = 85; matchedLabel = `שווי ₪${valStr}`; }
+                }
+            }
+
+            // 5. Category keyword search (e.g. user searches "בגדים" or "סופר")
+            if (bestScore < 60) {
+                for (const [catKey, rx] of Object.entries(CATEGORY_KEYWORDS)) {
+                    if (rx.test(expanded.qNorm) && couponMatchesCategory(coupon, catKey)) {
+                        bestScore = 62;
+                        matchedLabel = catKey === 'fashion' ? 'קטגוריית אופנה' : (catKey === 'food' ? 'קטגוריית סופר ומזון' : 'קטגוריית בית');
+                        break;
+                    }
+                }
+            }
+
+            return { score: bestScore, matchedLabel };
+        }
+
+        function couponMatchesCategory(c, cat) {
+            if (cat === 'all') return true;
+            const st = getCouponDateStatus(c);
+            if (cat === 'expired') return st.isExpired;
+            if (cat === 'expiring') return st.isUrgent;
+            if (cat === 'pinned') return Boolean(c.isPinned);
+            if (c.category === cat) return true;
+
+            // Smart multi-store category detection (so התו הזהב / רעיונית show under אופנה / מזון / לבית!)
+            if (CATEGORY_KEYWORDS[cat]) {
+                const hay = [c.store || "", c.title || "", ...(c.stores || [])].join(" , ");
+                return CATEGORY_KEYWORDS[cat].test(hay);
+            }
+            return false;
         }
 
         window.openImageLightbox = (src) => {
             if (!src) return;
             document.getElementById('lightboxImg').src = src;
-            document.getElementById('imageLightboxModal').classList.remove('hidden');
+            openModal('imageLightboxModal');
         };
 
-        // --- Strict Store Sanitizer & Link Extractor (Blocks Placeholders & Garbage) ---
+        // --- Strict Store Sanitizer & Link Extractor ---
         function sanitizeStoresAndExtractLink(rawStores = [], existingLink = "") {
             let extractedLink = (existingLink || "").trim();
             const blockedExact = [
@@ -664,14 +1040,12 @@
                 let s = String(entry || "").replace(/^[\-\*•\d\.\)\s]+/, "").trim();
                 if (!s) return;
 
-                // Extract URL if someone / AI dumped a balance link inside stores
                 const urlMatch = s.match(/https?:\/\/[^\s\)\]]+/i);
                 if (urlMatch) {
                     if (!extractedLink) extractedLink = urlMatch[0];
                     return;
                 }
 
-                // Reject placeholders, generic sentences, or instructions
                 if (/^(רשת|חנות|מותג|סניף|store|shop|brand|example)\s*\d*$/i.test(s)) return;
                 if (/(מגוון רחב|המכבדות את|לבדיקת היתרה|הלינק ל|תיאור מסודר|איפה תקף|רשתות המובילות|ניתן לממש|רשתות נוספות|ועוד עשרות|ועוד מאות|ללא מידע|לא נמצאו)/i.test(s)) return;
                 if (blockedExact.includes(s.toLowerCase())) return;
@@ -697,13 +1071,36 @@
             if (!settings) return;
             userSettings = {
                 theme: settings.theme || 'dark',
+                sortBy: settings.sortBy || userSettings.sortBy || 'smart',
+                hideExpired: Boolean(settings.hideExpired),
                 ai: { provider: 'auto', gemini: '', groq: '', openrouter: '', ...(settings.ai || {}) }
             };
+            currentSort = userSettings.sortBy;
+            hideExpired = userSettings.hideExpired;
+
+            const sortEl = document.getElementById('sortSelect');
+            if (sortEl) sortEl.value = currentSort;
+            updateHideExpiredBtnUI();
+
             localStorage.setItem(STORAGE_AI_KEY, JSON.stringify(userSettings.ai));
             const isLight = userSettings.theme === 'light';
             document.body.classList.toggle('light', isLight);
             document.body.classList.toggle('dark', !isLight);
             document.getElementById('themeIcon').className = isLight ? 'fas fa-moon' : 'fas fa-sun';
+        }
+
+        function updateHideExpiredBtnUI() {
+            const btn = document.getElementById('toggleHideExpiredBtn');
+            if (!btn) return;
+            if (hideExpired) {
+                btn.classList.add('bg-indigo-600', 'text-white', 'border-indigo-500');
+                btn.classList.remove('text-gray-600', 'dark:text-gray-300');
+                btn.innerHTML = `<i class="fas fa-eye ml-1"></i><span>מסתיר פגי תוקף</span>`;
+            } else {
+                btn.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-500');
+                btn.classList.add('text-gray-600', 'dark:text-gray-300');
+                btn.innerHTML = `<i class="fas fa-eye-slash ml-1"></i><span>הסתר פגי תוקף</span>`;
+            }
         }
 
         function clearAllInMemoryState() {
@@ -718,8 +1115,117 @@
             updateTrashBadge();
         }
 
+        // =========================================================================
+        // 🔙 Smart Back Button Navigation (Closes Modals -> Double-Back to Exit)
+        // =========================================================================
+        let backGuardActive = false;
+        let backExitArmedUntil = 0;
+        let backRearmTimer = null;
+        let suppressPopstate = 0;
+
+        function armBackGuardOnGesture() {
+            if (Date.now() < backExitArmedUntil) { backExitArmedUntil = 0; clearTimeout(backRearmTimer); }
+            if (backGuardActive) return;
+            backGuardActive = true;
+            try { history.pushState({ qponGuard: true }, "", location.href); } catch (_) {}
+        }
+
+        function initBackNavigation() {
+            try { history.replaceState({ qponRoot: true }, "", location.href); } catch (_) {}
+            window.addEventListener('pointerdown', armBackGuardOnGesture, { passive: true });
+            window.addEventListener('click', armBackGuardOnGesture, { passive: true });
+            window.addEventListener('keydown', armBackGuardOnGesture, { passive: true });
+
+            window.addEventListener('popstate', () => {
+                if (suppressPopstate > 0) { suppressPopstate--; return; }
+                if (Date.now() < backExitArmedUntil) {
+                    clearTimeout(backRearmTimer);
+                    backExitArmedUntil = 0;
+                    if (history.state && !history.state.qponRoot) { try { history.back(); } catch (_) {} }
+                    return;
+                }
+                clearTimeout(backRearmTimer);
+                backExitArmedUntil = 0;
+
+                const modalIds = ['imageLightboxModal', 'addModal', 'storesModal', 'paymentModal', 'aiSettingsModal', 'trashModal', 'adminUsersModal', 'legalModal'];
+                for (const mid of modalIds) {
+                    const el = document.getElementById(mid);
+                    if (el && !el.classList.contains('hidden')) {
+                        if (mid === 'legalModal' && localStorage.getItem(STORAGE_LEGAL_KEY) !== "1") {
+                            try { history.pushState({ qponGuard: true }, "", location.href); } catch (_) {}
+                            return;
+                        }
+                        closeModal(mid, true);
+                        try { history.pushState({ qponGuard: true }, "", location.href); } catch (_) {}
+                        return;
+                    }
+                }
+                if (selectionMode) {
+                    exitSelectionMode();
+                    try { history.pushState({ qponGuard: true }, "", location.href); } catch (_) {}
+                    return;
+                }
+                if (mainSearchQuery) {
+                    clearMainSearch();
+                    try { history.pushState({ qponGuard: true }, "", location.href); } catch (_) {}
+                    return;
+                }
+                if (currentCategory !== 'all') {
+                    const allBtn = document.querySelector('#categoryFilter [data-cat="all"]');
+                    filterCategory('all', allBtn);
+                    try { history.pushState({ qponGuard: true }, "", location.href); } catch (_) {}
+                    return;
+                }
+
+                backGuardActive = false;
+                backExitArmedUntil = Date.now() + 2200;
+                showToast("לחץ שוב על 'חזור' כדי לצאת מ-Qpon-M");
+                backRearmTimer = setTimeout(() => {
+                    backExitArmedUntil = 0;
+                    if (history.state?.qponRoot) {
+                        try { history.pushState({ qponGuard: true }, "", location.href); backGuardActive = true; } catch (_) {}
+                    }
+                }, 2300);
+            });
+        }
+
+        function openModal(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const wasHidden = el.classList.contains('hidden');
+            el.classList.remove('hidden');
+            if (wasHidden) {
+                armBackGuardOnGesture();
+                try { history.pushState({ qponModal: id }, "", location.href); } catch (_) {}
+            }
+        }
+
+        window.closeModal = (id, fromBack = false) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const wasOpen = !el.classList.contains('hidden');
+            el.classList.add('hidden');
+            if (wasOpen && !fromBack && history.state?.qponModal === id) {
+                suppressPopstate++;
+                try { history.back(); } catch (_) { suppressPopstate = Math.max(0, suppressPopstate - 1); }
+            }
+        };
+
         function init() {
             initScrollDock();
+            initBackNavigation();
+            attachSwipeDismiss(document.getElementById('toast'), () => document.getElementById('toast').classList.remove('show'));
+            attachSwipeDismiss(document.getElementById('undoToast'), () => window.hideUndoToast());
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key !== 'Escape') return;
+                ['imageLightboxModal', 'addModal', 'storesModal', 'paymentModal', 'aiSettingsModal', 'trashModal', 'adminUsersModal'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el && !el.classList.contains('hidden')) closeModal(id);
+                });
+                if (selectionMode) exitSelectionMode();
+            });
+
             onAuthStateChanged(auth, (currentUserData) => {
                 const overlay = document.getElementById('authOverlay');
                 const approvalOverlay = document.getElementById('approvalOverlay');
@@ -835,7 +1341,7 @@
 
         window.openAdminUsersModal = async () => {
             if (!isAdmin) return;
-            document.getElementById('adminUsersModal').classList.remove('hidden');
+            openModal('adminUsersModal');
             const listEl = document.getElementById('adminUsersList');
             listEl.innerHTML = `<p class="text-center text-xs text-gray-400 py-6">טוען משתמשים מהענן...</p>`;
             try {
@@ -854,7 +1360,7 @@
                         : u.isApproved
                             ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-green-500/20 text-green-400 font-bold">מאושר</span>`
                             : `<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 font-bold">ממתין לאישור</span>`;
-                    const safeLabel = esc((u.ownerName || u.ownerEmail || 'משתמש').replace(/'/g, ''));
+                    const safeLabel = jsSafe(u.ownerName || u.ownerEmail || 'משתמש');
                     return `
                     <div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 space-y-2">
                         <div class="space-y-1">
@@ -866,15 +1372,15 @@
                         </div>
                         <div class="flex flex-wrap gap-1.5">
                             ${!isMe ? `
-                                <button onclick="toggleUserApproval('${esc(u.uid)}', ${!u.isApproved})" class="px-2.5 py-1 rounded-lg ${u.isApproved ? 'bg-amber-500/20 text-amber-400' : 'bg-green-600 text-white'} text-xs font-bold">${u.isApproved ? 'בטל אישור' : '✅ אשר משתמש'}</button>
-                                <button onclick="toggleUserBlock('${esc(u.uid)}', ${!u.isBlocked})" class="px-2.5 py-1 rounded-lg ${u.isBlocked ? 'bg-blue-600 text-white' : 'bg-red-500/20 text-red-400'} text-xs font-bold">${u.isBlocked ? 'שחרר חסימה' : '🚫 חסום'}</button>
+                                <button onclick="toggleUserApproval('${jsSafe(u.uid)}', ${!u.isApproved})" class="px-2.5 py-1 rounded-lg ${u.isApproved ? 'bg-amber-500/20 text-amber-400' : 'bg-green-600 text-white'} text-xs font-bold">${u.isApproved ? 'בטל אישור' : '✅ אשר משתמש'}</button>
+                                <button onclick="toggleUserBlock('${jsSafe(u.uid)}', ${!u.isBlocked})" class="px-2.5 py-1 rounded-lg ${u.isBlocked ? 'bg-blue-600 text-white' : 'bg-red-500/20 text-red-400'} text-xs font-bold">${u.isBlocked ? 'שחרר חסימה' : '🚫 חסום'}</button>
                             ` : ''}
-                            <button onclick="selectAdminUser('${esc(u.uid)}', '${safeLabel}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold">פתח ארנק</button>
+                            <button onclick="selectAdminUser('${jsSafe(u.uid)}', '${safeLabel}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold">פתח ארנק</button>
                         </div>
                     </div>`;
                 }).join('');
             } catch (err) {
-                listEl.innerHTML = `<p class="text-red-500 text-xs break-words">שגיאה: ${esc(err.message)}. ודא שהדבקת את firestore.rules החדשים.</p>`;
+                listEl.innerHTML = `<p class="text-red-500 text-xs break-words">שגיאה: ${esc(err.message)}.</p>`;
             }
         };
 
@@ -951,7 +1457,7 @@
             });
         };
 
-        // --- AI Engine (with Gemini Google Search Grounding + Vision OCR + Multi-Pass Verification) ---
+        // --- AI Engine (Gemini + Live Google Search + Vision OCR) ---
         function getAiCfg() {
             return userSettings.ai || { provider: 'auto', gemini: '', groq: '', openrouter: '' };
         }
@@ -962,7 +1468,7 @@
             document.getElementById('aiKeyGroq').value = c.groq || '';
             document.getElementById('aiKeyOpenRouter').value = c.openrouter || '';
             document.getElementById('aiTestResult').innerText = "";
-            document.getElementById('aiSettingsModal').classList.remove('hidden');
+            openModal('aiSettingsModal');
         };
         window.saveAiConfig = async () => {
             userSettings.ai = {
@@ -1068,12 +1574,11 @@
             return JSON.parse(clean.slice(s, e + 1));
         }
 
-        // --- Deep Multi-Pass Voucher Verification Engine (OCR + Live Search + Cross-Check Verification) ---
+        // --- Deep Multi-Pass Voucher Verification Engine ---
         async function deepVerifyCouponWithAI(coupon, onStep = () => {}) {
             const hasGemini = Boolean(getAiCfg().gemini);
             let ocrData = {};
 
-            // Pass 0: Vision OCR (Extracts Card Number, CVV, PIN, Expiry, Value, Link from Image)
             if (coupon.image && hasGemini) {
                 onStep("שלב 1/3: סורק תמונת כרטיס לחילוץ מספר כרטיס, CVV, תוקף ושווי...");
                 try {
@@ -1082,8 +1587,8 @@
 החזר JSON תקין בלבד (ללא טקסט נוסף) עם המפתחות הבאים (השאר מחרוזת ריקה "" או 0 אם לא מופיע בתמונה):
 {"store":"","value":0,"exp":"","code":"","cvv":"","pin":"","link":""}
 הנחיות:
-- code: מספר הכרטיס או הברקוד המלא כפי שמופיע בתמונה (כולל רווחים או ספרות מלאות).
-- cvv: קוד האבטחה בן 3-4 ספרות ליד המילה CVV/CVC (לדוגמה "169").
+- code: מספר הכרטיס או הברקוד המלא כפי שמופיע בתמונה.
+- cvv: קוד האבטחה בן 3-4 ספרות ליד CVV/CVC.
 - pin: קוד סודי / PIN אם מודפס.
 - exp: תאריך תוקף בפורמט YYYY-MM-DD (אם כתוב רק חודש/שנה כמו 12/28 החזר 2028-12-31).`;
                     const { text } = await runAI(ocrSys, "קרא את כל הפרטים המודפסים על השובר/כרטיס בתמונה.", { imageBase64: coupon.image });
@@ -1091,19 +1596,18 @@
                 } catch (err) {
                     console.warn("OCR pass warning:", err);
                 }
-                await sleep(500);
+                await sleep(450);
             }
 
             const effectiveName = (coupon.store || ocrData.store || "").trim();
 
-            // Pass 1: Live Web Research for Real Israeli Stores, Accurate Description, Category & Official Link
             onStep(hasGemini ? "שלב 2/3: מחפש ברשת האינטרנט את רשימת הרשתות הרשמית והמעודכנת..." : "שלב 1/2: מאתר רשתות ותיאור מדויק...");
             const pass1Sys = `אתה חוקר צרכנות מומחה לתווי קנייה, שוברי מתנה ומועדוני צרכנות בישראל (כגון התו הזהב שופרסל, רעיונית - תו העל, נופשונית PLUS, BuyMe, MAX, ישראכרט, קרפור וכו').
 המשימה שלך: לבדוק בדיוק אילו רשתות וחנויות **אמיתיות ופעילות בישראל** מכבדות את התו/שובר הספציפי הזה.
 כללים קריטיים:
 1. אסור בהחלט להחזיר טקסטים דוגמתיים או גנריים כמו "רשת 1", "רשת 2", "מגוון רחב של רשתות" או קישורים בתוך מערך החנויות!
-2. אם זה תו רב-רשתי (כמו התו הזהב, רעיונית, נופשונית, BuyMe, MAX), החזר בין 15 ל-35 שמות של רשתות אמיתיות ובולטות שמכבדות אותו בישראל (לדוגמה: פוקס, קסטרו, גולף, המשביר, סטימצקי, שופרסל, Be פארם, מגה ספורט וכו' — רק אלו שבאמת מכבדות את התו הספציפי הזה!).
-3. אם זה שובר לרשת אחת בלבד (כמו קרפור), החזר את שם הרשת ותתי-הרשתות שלה בלבד.
+2. אם זה תו רב-רשתי, החזר בין 15 ל-35 שמות של רשתות אמיתיות ובולטות שמכבדות אותו בישראל (רק אלו שבאמת מכבדות את התו הספציפי הזה!).
+3. אם זה שובר לרשת אחת בלבד, החזר את שם הרשת ותתי-הרשתות שלה בלבד.
 4. כתוב תיאור ענייני, ברור ומסודר בעברית (1-2 משפטים) המסביר מהו התו, האם הוא תקף בסניפים/אונליין ודגשים חשובים.
 5. אם ידוע קישור רשמי לבדיקת יתרה או לאתר התו — שים אותו בשדה officialLink.
 החזר JSON תקין בלבד עם המפתחות:
@@ -1117,9 +1621,8 @@
             );
             const pass1 = parseAiJson(p1Res.text);
             let candidateStores = sanitizeStoresAndExtractLink(pass1.stores, pass1.officialLink || coupon.link).stores;
-            await sleep(600);
+            await sleep(500);
 
-            // Pass 2: Independent Verification Audit (Cross-Check every store!)
             onStep(hasGemini ? "שלב 3/3: מאמת שוב כל רשת ורשת ומוודא שאין טעויות או חוסרים..." : "שלב 2/2: מאמת ומנקה את רשימת הרשתות...");
             const pass2Sys = `אתה מבקר איכות צרכני בישראל. קיבלת רשימת רשתות מוצעת עבור תו קנייה ישראלי.
 בצע בדיקה חוזרת וקפדנית:
@@ -1139,11 +1642,9 @@
                 );
                 pass2 = parseAiJson(p2Res.text);
             } catch (err) {
-                console.warn("Pass 2 fallback to Pass 1:", err);
                 pass2 = { verifiedStores: candidateStores, verifiedDescription: pass1.description, verifiedNotes: pass1.notes, category: pass1.category, officialLink: pass1.officialLink };
             }
 
-            // Pass 3: Strict Client-Side Cleanup & Merge
             const oldSanitized = sanitizeStoresAndExtractLink(coupon.stores || [], coupon.link);
             const rawVerified = (Array.isArray(pass2.verifiedStores) && pass2.verifiedStores.length)
                 ? pass2.verifiedStores
@@ -1183,7 +1684,7 @@
             } catch (e) { out.innerText = `❌ ${e.message}`; }
         };
 
-        // --- Batch AI Update (All or Selected — Full 3-Step Verification + OCR + CVV) ---
+        // --- Batch AI Update ---
         window.cancelBatchAi = () => { batchAiCancelled = true; };
 
         window.runBatchAiUpdate = async (onlySelected = false) => {
@@ -1211,7 +1712,7 @@
                     const result = await deepVerifyCouponWithAI(c, (stepMsg) => {
                         subStatus.innerText = stepMsg;
                     });
-                    const idx = coupons.findIndex(x => x.id == c.id);
+                    const idx = coupons.findIndex(x => String(x.id) === String(c.id));
                     if (idx > -1) {
                         if (result.title) coupons[idx].title = result.title;
                         if (result.notes) coupons[idx].notes = result.notes;
@@ -1219,7 +1720,6 @@
                         if (result.link && !coupons[idx].link) coupons[idx].link = result.link;
                         if (result.stores && result.stores.length) coupons[idx].stores = result.stores;
 
-                        // Fill missing card details from Vision OCR (Code, CVV, PIN, Exp, Value)
                         const ocr = result.ocr || {};
                         if (ocr.code && !coupons[idx].code) coupons[idx].code = String(ocr.code).trim();
                         if (ocr.cvv && !coupons[idx].cvv) coupons[idx].cvv = String(ocr.cvv).trim();
@@ -1233,7 +1733,6 @@
                     await saveToFirestore();
                     renderCoupons(); updateTotal();
                 } catch (err) {
-                    console.warn("Batch AI skip:", c.store, err);
                     subStatus.innerText = `⚠️ דילג על ${c.store}: ${err.message}`;
                 }
                 await sleep(700);
@@ -1247,7 +1746,7 @@
             }, 450);
         };
 
-        // --- Single Image Upload + Full AI Extraction (Card Number + CVV + Stores) ---
+        // --- Single Image Upload + Full AI Extraction ---
         window.processImage = (input) => {
             if (input.files && input.files[0]) {
                 const reader = new FileReader();
@@ -1322,7 +1821,7 @@
         };
 
         window.verifyCouponStoresWithAI = async () => {
-            const coupon = coupons.find(c => c.id == currentStoreEditId);
+            const coupon = coupons.find(c => String(c.id) === String(currentStoreEditId));
             if (!coupon) return;
             const box = document.getElementById('aiStoreAdviceBox');
             const btn = document.getElementById('verifySingleStoreBtn');
@@ -1349,7 +1848,7 @@
 
         window.applyPendingAiResultToCurrent = async () => {
             const res = window._pendingVerifiedResult;
-            const idx = coupons.findIndex(c => c.id == currentStoreEditId);
+            const idx = coupons.findIndex(c => String(c.id) === String(currentStoreEditId));
             if (idx === -1 || !res) return;
             coupons[idx].stores = res.stores;
             if (res.title) coupons[idx].title = res.title;
@@ -1365,26 +1864,227 @@
             showToast(`✅ עודכנו ${res.stores.length} רשתות מאומתות ונשמר בענן!`);
         };
 
-        window.askAiWhichCouponWorks = async () => {
-            const q = document.getElementById('checkStoreInput').value.trim();
-            if (!q) return showToast("הקלד שם חנות לבדיקה");
-            const box = document.getElementById('aiInterceptionBox');
-            box.classList.remove('hidden');
-            box.innerText = `✨ בודק בחיפוש חי אילו תווים מהארנק שלך באמת מתקבלים ב-${q}...`;
-            try {
-                const summary = coupons.map(c => `${c.store} (₪${c.value})`).join(" | ");
-                const { text, engine } = await runAI(
-                    "אתה מומחה לתווי קנייה בישראל. בדוק במדויק אילו מהתווים בארנק של המשתמש באמת מתקבלים ברשת המבוקשת היום בישראל, וציין בבירור האם תקף בסניפים/אונליין או שיש מגבלות. אל תמציא!",
-                    `החנות לבדיקה: ${q}\nהתווים בארנק שלי: ${summary || 'הארנק ריק'}`,
-                    { useWebSearch: true }
-                );
-                box.innerHTML = `<div class="font-bold text-purple-500 mb-1">✨ תוצאת אימות (${esc(engine)}):</div><div class="whitespace-pre-line break-words">${esc(text)}</div>`;
-            } catch (err) { box.innerText = "❌ " + err.message; }
+        // --- Upgraded "איפה להשתמש?" Local Fuzzy + Structured AI Integration ---
+        function renderInterceptionCard(c, badgeText, badgeCls, reasonText = "", saveStoreName = "") {
+            const st = getCouponDateStatus(c);
+            const hasStoreAlready = saveStoreName && (c.stores || []).some(s => normalizeText(s) === normalizeText(saveStoreName));
+            return `
+            <div class="bg-gray-50 dark:bg-[#0f172a] p-4 rounded-2xl border-r-4 ${badgeCls} shadow-sm space-y-2 ${st.isExpired ? 'opacity-65 grayscale' : ''}">
+                <div class="flex flex-wrap justify-between items-start gap-2">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="font-bold text-base dark:text-white break-words">${esc(c.store)}</span>
+                            <span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-white/10 border border-white/15">${esc(badgeText)}</span>
+                            ${st.isExpired ? `<span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-red-500/20 text-red-400">פג תוקף</span>` : ''}
+                        </div>
+                        ${reasonText ? `<p class="text-xs text-gray-600 dark:text-gray-300 mt-1 leading-relaxed break-words">${esc(reasonText)}</p>` : (c.title ? `<p class="text-xs text-gray-500 dark:text-gray-400 mt-1 break-words">${esc(c.title)}</p>` : '')}
+                    </div>
+                    <span class="font-black text-xl text-indigo-500 flex-shrink-0">₪${c.value}</span>
+                </div>
+                ${(c.code || c.cvv) ? `
+                <div class="flex items-center justify-between gap-2 bg-white dark:bg-gray-800/90 px-3 py-2 rounded-xl border border-indigo-200 dark:border-indigo-800/70">
+                    <div dir="ltr" class="font-mono text-xs font-bold text-indigo-600 dark:text-indigo-300 select-all break-all">${esc(c.code || '')}${c.cvv ? `  |  CVV: ${esc(c.cvv)}` : ''}</div>
+                    ${c.code ? `<button onclick="copyCode('${jsSafe(c.code)}', 'מספר הכרטיס הועתק!')" class="text-indigo-400 hover:text-indigo-300 p-1 flex-shrink-0" title="העתק קוד"><i class="far fa-copy"></i></button>` : ''}
+                </div>` : ''}
+                ${(saveStoreName && !hasStoreAlready) ? `
+                <button onclick="addStoreToSpecificCoupon('${jsSafe(c.id)}', '${jsSafe(saveStoreName)}', this)" class="w-full py-1.5 px-3 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/35 text-indigo-400 text-[11px] font-bold transition">
+                    ➕ שמור את "${esc(saveStoreName)}" ברשימת החנויות של תו זה
+                </button>` : ''}
+            </div>`;
+        }
+
+        window.addStoreToSpecificCoupon = async (couponId, storeName, btnEl) => {
+            const idx = coupons.findIndex(c => String(c.id) === String(couponId));
+            if (idx === -1 || !storeName) return;
+            const existing = coupons[idx].stores || [];
+            if (!existing.some(s => normalizeText(s) === normalizeText(storeName))) {
+                coupons[idx].stores = [storeName, ...existing];
+                await saveToFirestore();
+                renderCoupons();
+            }
+            if (btnEl) {
+                btnEl.disabled = true;
+                btnEl.innerText = `✅ "${storeName}" נשמר בתו!`;
+            }
+            showToast(`✅ "${storeName}" נוסף לרשימת החנויות של ${coupons[idx].store}`);
         };
 
-        // --- Lossless Backup & Import (Includes CVV, PIN, Notes, Settings & API Keys) ---
+        window.clearInterceptionSearch = () => {
+            const inp = document.getElementById('checkStoreInput');
+            inp.value = '';
+            checkInterception('');
+            inp.focus();
+        };
+
+        window.checkInterception = (q) => {
+            const clean = String(q || '').trim();
+            document.getElementById('clearCheckStoreBtn')?.classList.toggle('hidden', !clean);
+            const hint = document.getElementById('interceptionMetaHint');
+            const out = document.getElementById('interceptionResult');
+
+            if (clean.length < 2) {
+                hint.classList.add('hidden');
+                out.innerHTML = '<div class="text-center opacity-40 mt-10"><i class="fas fa-search text-4xl mb-3"></i><p>הקלד שם חנות כדי לראות מיד אילו תווים מתאימים</p></div>';
+                return;
+            }
+
+            const expanded = expandSearchQuery(clean);
+            if (expanded.canonical && normalizeText(expanded.canonical) !== expanded.qNorm) {
+                hint.classList.remove('hidden');
+                hint.innerHTML = `✨ זיהוי חכם: <strong>${esc(expanded.canonical)}</strong> (כולל שמות דומים ואנגלית)`;
+            } else {
+                hint.classList.add('hidden');
+            }
+
+            const scored = coupons
+                .map(c => ({ c, ...scoreCouponForQuery(c, expanded) }))
+                .filter(x => x.score >= 60)
+                .sort((a, b) => {
+                    const aExp = getCouponDateStatus(a.c).isExpired ? 1 : 0;
+                    const bExp = getCouponDateStatus(b.c).isExpired ? 1 : 0;
+                    if (aExp !== bExp) return aExp - bExp;
+                    return b.score - a.score || (Number(b.c.value) || 0) - (Number(a.c.value) || 0);
+                });
+
+            if (scored.length) {
+                out.innerHTML = scored.map(({ c, score, matchedLabel }) =>
+                    renderInterceptionCard(
+                        c,
+                        score >= 90 ? `✓ ${matchedLabel}` : `≈ ${matchedLabel}`,
+                        score >= 90 ? 'border-green-500' : 'border-indigo-500'
+                    )
+                ).join('') + `
+                <div class="pt-2 text-center">
+                    <button onclick="askAiWhichCouponWorks()" class="text-xs text-purple-400 hover:text-purple-300 font-bold underline">✨ רוצה שה-AI יבדוק בחיפוש חי אם יש עוד תווים מהארנק שמתקבלים כאן?</button>
+                </div>`;
+            } else {
+                out.innerHTML = `
+                <div class="text-center py-8 px-4 space-y-3">
+                    <div class="text-gray-400 text-sm">לא נמצאה התאמה ישירה ברשימות החנויות השמורות עבור <strong>"${esc(expanded.canonical || clean)}"</strong>.</div>
+                    <button onclick="askAiWhichCouponWorks()" class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm shadow-lg shadow-purple-500/25 inline-flex items-center gap-2">
+                        <i class="fas fa-wand-magic-sparkles"></i> בדוק בחיפוש חי עם AI מול כל הארנק
+                    </button>
+                </div>`;
+            }
+        };
+
+        window.askAiWhichCouponWorks = async () => {
+            const rawQ = document.getElementById('checkStoreInput').value.trim();
+            if (!rawQ) return showToast("הקלד שם חנות לבדיקה");
+            if (!coupons.length) return showToast("הארנק ריק — הוסף הטבות תחילה");
+
+            const expanded = expandSearchQuery(rawQ);
+            const targetName = expanded.canonical || rawQ;
+            const out = document.getElementById('interceptionResult');
+            const btn = document.getElementById('btnAskAiStore');
+            btn.disabled = true;
+
+            out.innerHTML = `
+                <div class="p-6 rounded-2xl bg-purple-500/10 border border-purple-500/30 text-center space-y-3">
+                    <div class="loader mx-auto"></div>
+                    <p class="text-sm font-bold text-purple-300">✨ בודק בחיפוש אינטרנט חי אילו תווים מהארנק שלך מתקבלים ב-"${esc(targetName)}"...</p>
+                </div>`;
+
+            try {
+                const walletItems = coupons.map(c => ({
+                    id: String(c.id),
+                    store: c.store,
+                    title: c.title || "",
+                    value: c.value || 0
+                }));
+
+                const sys = `אתה מומחה לתווי קנייה, גיפט-קארדים ומועדוני צרכנות בישראל.
+קיבלת שם חנות/רשת (ייתכן עם טעות הקלדה — תקן לשם הרשמי המדויק בישראל) ורשימת תווים שנמצאים בארנק המשתמש עם מזהה id ייחודי לכל תו.
+בדוק בחיפוש חי ומדויק עבור כל תו בארנק האם הוא באמת מכובד היום בישראל בחנות הזו! אל תמציא!
+החזר JSON תקין בלבד (ללא markdown וללא טקסט מסביב) במבנה המדויק הבא:
+{
+  "canonicalStore": "השם המדויק בעברית של הרשת (למשל: אמריקן איגל)",
+  "summary": "משפט סיכום ברור ותמציתי בעברית ללא כוכביות וללא סימני markdown",
+  "results": [
+    {"id": "ה-id המדויק מהארנק", "status": "valid|partial|invalid", "reason": "הסבר קצר וברור (למשל: תקף בסניפים ובאתר / לא מכובד ברשת זו)"}
+  ]
+}`;
+
+                const { text, engine } = await runAI(
+                    sys,
+                    `החנות לבדיקה: "${rawQ}" (זיהוי משוער: "${targetName}")\nהתווים בארנק:\n${JSON.stringify(walletItems)}`,
+                    { useWebSearch: true }
+                );
+
+                let parsed = null;
+                try { parsed = parseAiJson(text); } catch (_) { parsed = null; }
+
+                if (parsed && Array.isArray(parsed.results)) {
+                    const canon = (parsed.canonicalStore || targetName).trim();
+                    const hint = document.getElementById('interceptionMetaHint');
+                    hint.classList.remove('hidden');
+                    hint.innerHTML = `✨ נבדק ואומת בחיפוש חי (${esc(engine)}) עבור: <strong>${esc(canon)}</strong>`;
+
+                    const byId = new Map(coupons.map(c => [String(c.id), c]));
+                    const valid = [], partial = [], invalid = [];
+
+                    parsed.results.forEach(item => {
+                        const c = byId.get(String(item.id));
+                        if (!c) return;
+                        const entry = { c, reason: String(item.reason || '').trim() };
+                        if (item.status === 'valid') valid.push(entry);
+                        else if (item.status === 'partial') partial.push(entry);
+                        else invalid.push(entry);
+                    });
+
+                    const sections = [];
+                    if (parsed.summary) {
+                        sections.push(`<div class="p-3 rounded-xl bg-purple-50 dark:bg-purple-900/25 border border-purple-200 dark:border-purple-700 text-xs leading-relaxed font-medium text-purple-900 dark:text-purple-100 break-words">✨ ${esc(parsed.summary)}</div>`);
+                    }
+
+                    if (valid.length) {
+                        sections.push(`<div class="text-xs font-black text-green-500 pt-1">✅ מתקבלים ב-${esc(canon)} (${valid.length}):</div>`);
+                        valid.forEach(({ c, reason }) => sections.push(renderInterceptionCard(c, "✅ תקף ומאומת", "border-green-500", reason, canon)));
+                    }
+
+                    if (partial.length) {
+                        sections.push(`<div class="text-xs font-black text-amber-400 pt-2">⚠️ תקף בתנאים / חלקית (${partial.length}):</div>`);
+                        partial.forEach(({ c, reason }) => sections.push(renderInterceptionCard(c, "⚠️ בתנאים", "border-amber-500", reason, canon)));
+                    }
+
+                    if (!valid.length && !partial.length) {
+                        sections.push(`<div class="p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-center text-sm font-bold text-red-400">❌ אף תו מהארנק שלך אינו מכובד כרגע ב-${esc(canon)}.</div>`);
+                    }
+
+                    if (invalid.length) {
+                        sections.push(`
+                        <details class="mt-2 rounded-xl bg-gray-100 dark:bg-gray-800/70 border border-gray-200 dark:border-gray-700 p-3">
+                            <summary class="text-xs font-bold text-gray-500 dark:text-gray-400 cursor-pointer">❌ תווים שלא מכובדים ב-${esc(canon)} (${invalid.length})</summary>
+                            <div class="mt-2 space-y-2">
+                                ${invalid.map(({ c, reason }) => `
+                                    <div class="text-xs p-2 rounded-lg bg-white/60 dark:bg-gray-900/60 flex justify-between gap-2">
+                                        <div class="min-w-0"><strong class="dark:text-gray-200">${esc(c.store)}</strong><div class="text-[11px] text-gray-500 break-words">${esc(reason || 'לא מכובד ברשת זו')}</div></div>
+                                        <span class="text-gray-400 font-bold flex-shrink-0">₪${c.value}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </details>`);
+                    }
+
+                    out.innerHTML = sections.join('');
+                } else {
+                    // Clean HTML fallback if an AI provider returned plain/markdown text
+                    out.innerHTML = `
+                        <div class="p-4 rounded-2xl bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 text-xs leading-relaxed break-words space-y-1">
+                            <div class="font-bold text-purple-400 mb-1">✨ תוצאת אימות (${esc(engine)}):</div>
+                            <div>${formatSafeMarkdown(text)}</div>
+                        </div>`;
+                }
+            } catch (err) {
+                out.innerHTML = `<div class="p-4 rounded-xl bg-red-500/15 border border-red-500/40 text-red-400 text-xs font-bold">❌ ${esc(err.message)}</div>`;
+            } finally {
+                btn.disabled = false;
+            }
+        };
+
+        // --- Lossless Backup & Import ---
         window.downloadJsonBackup = () => {
-            const payload = { version: "qpon-m-v5", exportedAt: new Date().toISOString(), coupons, trash, settings: userSettings };
+            const payload = { version: "qpon-m-v6", exportedAt: new Date().toISOString(), coupons, trash, settings: userSettings };
             const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob);
@@ -1441,7 +2141,7 @@
                         const cleanText = content.replace(/\[SETTINGS_JSON\]:\{[\s\S]*\}$/, '');
                         cleanText.split(/-{5,}/).forEach(block => {
                             if (!block.trim()) return;
-                            const item = { id: Date.now() + Math.random() };
+                            const item = { id: Date.now() + Math.floor(Math.random() * 100000) };
                             block.split('\n').forEach(line => {
                                 const idx = line.indexOf(':'); if (idx === -1) return;
                                 const k = line.slice(0, idx).trim(), v = line.slice(idx + 1).trim();
@@ -1466,9 +2166,9 @@
                     if (importedSettings) applySettingsToUI(importedSettings);
                     const backup = JSON.parse(JSON.stringify(coupons));
                     const added = [];
-                    imported.forEach(item => {
+                    imported.forEach((item, i) => {
                         const exists = coupons.some(ex => ex.store === item.store && ex.value === item.value && (ex.code || '') === (item.code || ''));
-                        if (!exists) added.push({ ...item, id: Date.now() + Math.random() });
+                        if (!exists) added.push({ ...item, id: Date.now() + i, createdAt: item.createdAt || new Date().toISOString() });
                     });
 
                     if (added.length || importedSettings) {
@@ -1484,7 +2184,7 @@
             reader.readAsText(file);
         };
 
-        // --- Trash, CRUD & UI ---
+        // --- Trash, CRUD, Partial Usage & UI ---
         function updateTrashBadge() {
             const b = document.getElementById('trashBadge');
             if (trash.length > 0) { b.innerText = trash.length; b.classList.remove('hidden'); }
@@ -1497,7 +2197,7 @@
                     <div class="min-w-0 break-words"><p class="font-bold text-sm dark:text-white break-words">${esc(t.store)} (₪${t.value})</p><p class="text-[11px] text-gray-500">נמחק: ${esc(t.deletedAt || '')}</p></div>
                     <button onclick="restoreFromTrash(${i})" class="px-3 py-1.5 rounded-lg flex-shrink-0 bg-green-600 text-white text-xs font-bold">שחזר</button>
                 </div>`).join('') : `<p class="text-center text-xs text-gray-400 py-8">סל המחזור ריק</p>`;
-            document.getElementById('trashModal').classList.remove('hidden');
+            openModal('trashModal');
         };
         window.restoreFromTrash = async (idx) => {
             const [item] = trash.splice(idx, 1); if (!item) return;
@@ -1520,28 +2220,70 @@
             try { await signInWithPopup(auth, p); } catch (_) {}
             document.getElementById('userMenuDropdown').classList.add('hidden');
         };
-        window.toggleUserMenu = (e) => { e?.stopPropagation(); document.getElementById('userMenuDropdown').classList.toggle('hidden'); };
-        window.toggleDataMenu = (e) => { e?.stopPropagation(); document.getElementById('dataMenu').classList.toggle('hidden'); };
+        window.toggleUserMenu = (e) => {
+            e?.stopPropagation();
+            document.getElementById('dataMenu')?.classList.add('hidden');
+            document.getElementById('userMenuDropdown').classList.toggle('hidden');
+        };
+        window.toggleDataMenu = (e) => {
+            e?.stopPropagation();
+            document.getElementById('userMenuDropdown')?.classList.add('hidden');
+            document.getElementById('dataMenu').classList.toggle('hidden');
+        };
         window.toggleTheme = async () => {
             const nextTheme = document.body.classList.contains('dark') ? 'light' : 'dark';
             applySettingsToUI({ ...userSettings, theme: nextTheme });
             await saveToFirestore();
         };
-        window.onSearchInput = (val) => { mainSearchQuery = String(val || '').trim().toLowerCase(); renderCoupons(); };
+
+        window.changeSort = async (val) => {
+            currentSort = val || 'smart';
+            userSettings.sortBy = currentSort;
+            renderCoupons();
+            await saveToFirestore();
+        };
+
+        window.toggleHideExpired = async () => {
+            hideExpired = !hideExpired;
+            userSettings.hideExpired = hideExpired;
+            updateHideExpiredBtnUI();
+            renderCoupons();
+            await saveToFirestore();
+        };
+
+        window.onSearchInput = (val) => {
+            mainSearchQuery = String(val || '').trim();
+            document.getElementById('clearMainSearchBtn')?.classList.toggle('hidden', !mainSearchQuery);
+            renderCoupons();
+        };
+
+        window.clearMainSearch = () => {
+            const inp = document.getElementById('mainSearchInput');
+            if (inp) inp.value = '';
+            onSearchInput('');
+        };
+
         window.filterCategory = (cat, btn) => {
             currentCategory = cat;
             document.querySelectorAll('.category-chip').forEach(b => { b.classList.remove('active'); b.classList.add('bg-white', 'dark:bg-gray-800'); });
-            if (btn) { btn.classList.add('active'); btn.classList.remove('bg-white', 'dark:bg-gray-800'); }
+            const targetBtn = btn || document.querySelector(`#categoryFilter [data-cat="${cat}"]`);
+            if (targetBtn) { targetBtn.classList.add('active'); targetBtn.classList.remove('bg-white', 'dark:bg-gray-800'); }
             renderCoupons();
         };
-        window.openPaymentSimulator = () => {
-            document.getElementById('aiInterceptionBox').classList.add('hidden');
-            document.getElementById('paymentModal').classList.remove('hidden');
-            setTimeout(() => document.getElementById('checkStoreInput').focus(), 100);
+
+        window.openPaymentSimulator = (prefill = "") => {
+            openModal('paymentModal');
+            const inp = document.getElementById('checkStoreInput');
+            if (prefill) {
+                inp.value = prefill;
+                checkInterception(prefill);
+            }
+            setTimeout(() => inp.focus(), 100);
         };
-        window.openAddModal = () => { resetForm(); document.getElementById('addModal').classList.remove('hidden'); };
+
+        window.openAddModal = () => { resetForm(); openModal('addModal'); };
         window.openEditModal = (id) => {
-            resetForm(); const c = coupons.find(x => x.id == id); if (!c) return;
+            resetForm(); const c = coupons.find(x => String(x.id) === String(id)); if (!c) return;
             document.getElementById('modalTitle').innerText = 'עריכת הטבה';
             document.getElementById('editId').value = c.id;
             document.getElementById('addStore').value = c.store;
@@ -1561,9 +2303,33 @@
                 document.getElementById('imagePreview').innerHTML = `<img src="${c.image}" class="w-full h-full object-contain">`;
                 document.getElementById('imagePreviewContainer').classList.remove('hidden');
             }
-            document.getElementById('addModal').classList.remove('hidden');
+            openModal('addModal');
             document.getElementById(`menu-${id}`)?.classList.add('hidden');
         };
+
+        window.partialRedeemCoupon = async (id) => {
+            document.getElementById(`menu-${id}`)?.classList.add('hidden');
+            const idx = coupons.findIndex(x => String(x.id) === String(id));
+            if (idx === -1) return;
+            const c = coupons[idx];
+            const raw = prompt(`יתרה נוכחית ב-${c.store}: ₪${c.value}\nהזן את הסכום שמימשת (לחישוב הפחתה), או הקלד "=" ואחריו יתרה חדשה (למשל =250):`);
+            if (raw === null || !raw.trim()) return;
+            const trimmed = raw.trim();
+            let nextVal = Number(c.value) || 0;
+            if (trimmed.startsWith('=')) {
+                nextVal = Math.max(0, Math.round(Number(trimmed.slice(1))));
+            } else {
+                const spent = Number(trimmed);
+                if (!Number.isFinite(spent) || spent < 0) return showToast("נא להזין מספר תקין");
+                nextVal = Math.max(0, Math.round(nextVal - spent));
+            }
+            const backup = JSON.parse(JSON.stringify(coupons));
+            coupons[idx].value = nextVal;
+            renderCoupons(); updateTotal();
+            await saveToFirestore();
+            showUndoToast(`יתרת ${c.store} עודכנה ל-₪${nextVal}`, async () => { coupons = backup; await saveToFirestore(); });
+        };
+
         function resetForm() {
             ['editId','addStore','addTitle','addValue','addExp','addCode','addCvv','addPin','addLink','addNotes','addStores','imageInput'].forEach(id => document.getElementById(id).value = '');
             document.getElementById('modalTitle').innerText = 'הוספת הטבה חדשה';
@@ -1574,11 +2340,10 @@
             document.getElementById('imagePreviewContainer').classList.add('hidden');
             document.getElementById('aiScanBanner').classList.add('hidden');
         }
-        window.closeModal = (id) => document.getElementById(id).classList.add('hidden');
         window.toggleMenu = (id, e) => {
             e?.stopPropagation();
             document.querySelectorAll('[id^="menu-"]').forEach(el => { if (el.id !== `menu-${id}`) el.classList.add('hidden'); });
-            document.getElementById(`menu-${id}`).classList.toggle('hidden');
+            document.getElementById(`menu-${id}`)?.classList.toggle('hidden');
         };
         document.addEventListener('click', (e) => {
             if (!e.target.closest('#userAvatar') && !e.target.closest('#userMenuDropdown')) document.getElementById('userMenuDropdown')?.classList.add('hidden');
@@ -1608,19 +2373,19 @@
                 image: currentImageBase64
             };
             if (editId) {
-                const idx = coupons.findIndex(c => c.id == editId);
+                const idx = coupons.findIndex(c => String(c.id) === String(editId));
                 if (idx > -1) {
                     if (!customStores && coupons[idx].stores) data.stores = coupons[idx].stores;
                     coupons[idx] = { ...coupons[idx], ...data };
                 }
-            } else coupons.push({ id: Date.now(), isPinned: false, ...data });
+            } else coupons.push({ id: Date.now(), createdAt: new Date().toISOString(), isPinned: false, ...data });
             renderCoupons(); updateTotal(); closeModal('addModal');
             await saveToFirestore();
             showUndoToast(editId ? "ההטבה עודכנה" : "ההטבה נוספה", async () => { coupons = backup; await saveToFirestore(); });
         };
 
         window.deleteCoupon = async (id) => {
-            const idx = coupons.findIndex(c => c.id == id); if (idx === -1) return;
+            const idx = coupons.findIndex(c => String(c.id) === String(id)); if (idx === -1) return;
             const backupC = JSON.parse(JSON.stringify(coupons)), backupT = JSON.parse(JSON.stringify(trash));
             const [removed] = coupons.splice(idx, 1);
             trash.unshift({ ...removed, deletedAt: new Date().toLocaleString('he-IL') });
@@ -1630,19 +2395,20 @@
         };
 
         window.togglePin = async (id) => {
-            const idx = coupons.findIndex(c => c.id == id);
+            const idx = coupons.findIndex(c => String(c.id) === String(id));
             if (idx > -1) { coupons[idx].isPinned = !coupons[idx].isPinned; await saveToFirestore(); }
         };
         window.copyCode = (val, msg = "הועתק בהצלחה!") => { navigator.clipboard.writeText(val).then(() => showToast(msg)); };
         window.openStoresModal = (id) => {
             currentStoreEditId = id; isStoreEditMode = false;
+            document.getElementById('modalSearch').value = '';
             document.getElementById('aiStoreAdviceBox').classList.add('hidden');
-            updateStoreModalUI(); document.getElementById('storesModal').classList.remove('hidden');
+            updateStoreModalUI(); openModal('storesModal');
         };
         window.toggleStoreEditMode = () => { isStoreEditMode = !isStoreEditMode; updateStoreModalUI(); };
 
         function updateStoreModalUI() {
-            const c = coupons.find(x => x.id == currentStoreEditId); if (!c) return;
+            const c = coupons.find(x => String(x.id) === String(currentStoreEditId)); if (!c) return;
             document.getElementById('storeModalTitle').innerText = c.store;
             const stores = c.stores || [c.store];
             document.getElementById('storeModalSubtitle').innerText = `תקף ב-${stores.length} רשתות:`;
@@ -1651,37 +2417,30 @@
             document.getElementById('storeEditIcon').className = isStoreEditMode ? "fas fa-check text-green-500" : "fas fa-edit text-indigo-500 dark:text-indigo-400";
             document.getElementById('storeListContent').innerHTML = isStoreEditMode
                 ? stores.map((s, idx) => `<div class="flex items-center gap-2 p-2 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700"><button onclick="removeStore(${idx})" class="w-7 h-7 rounded-full flex-shrink-0 bg-red-100 text-red-500 flex items-center justify-center"><i class="fas fa-times text-xs"></i></button><input type="text" value="${esc(s)}" onchange="updateStoreName(${idx}, this.value)" class="flex-1 min-w-0 bg-transparent outline-none text-sm"></div>`).join('')
-                : stores.map(s => `<div class="store-item p-2.5 bg-gray-50 dark:bg-gray-800 rounded-lg flex items-center gap-2 text-sm border border-gray-100 dark:border-gray-700 break-words"><i class="fas fa-check-circle flex-shrink-0 text-green-500"></i><span class="break-words">${esc(s)}</span></div>`).join('');
+                : stores.map(s => `<div class="store-item p-2.5 bg-gray-50 dark:bg-gray-800 rounded-lg flex items-center gap-2 text-sm border border-gray-100 dark:border-gray-700 break-words" data-store-name="${esc(s)}"><i class="fas fa-check-circle flex-shrink-0 text-green-500"></i><span class="break-words">${esc(s)}</span></div>`).join('');
         }
         window.addNewStore = async () => {
             const inp = document.getElementById('newStoreInput'), val = inp.value.trim(); if (!val) return;
-            const idx = coupons.findIndex(c => c.id == currentStoreEditId);
+            const idx = coupons.findIndex(c => String(c.id) === String(currentStoreEditId));
             if (idx > -1) { coupons[idx].stores = [val, ...(coupons[idx].stores || [])]; await saveToFirestore(); inp.value = ''; updateStoreModalUI(); }
         };
         window.removeStore = async (sIdx) => {
-            const idx = coupons.findIndex(c => c.id == currentStoreEditId);
+            const idx = coupons.findIndex(c => String(c.id) === String(currentStoreEditId));
             if (idx > -1 && coupons[idx].stores) { coupons[idx].stores.splice(sIdx, 1); await saveToFirestore(); updateStoreModalUI(); }
         };
         window.updateStoreName = async (sIdx, val) => {
-            const idx = coupons.findIndex(c => c.id == currentStoreEditId);
+            const idx = coupons.findIndex(c => String(c.id) === String(currentStoreEditId));
             if (idx > -1 && coupons[idx].stores) { coupons[idx].stores[sIdx] = val; await saveToFirestore(); }
         };
         window.filterStoreList = () => {
-            const q = document.getElementById('modalSearch').value.toLowerCase();
-            document.querySelectorAll('.store-item').forEach(el => el.style.display = el.innerText.toLowerCase().includes(q) ? 'flex' : 'none');
-        };
-        window.checkInterception = (q) => {
-            if (q.length < 2) return;
-            const matches = coupons.filter(c => (c.store || '').toLowerCase().includes(q.toLowerCase()) || c.stores?.some(s => s.toLowerCase().includes(q.toLowerCase())));
-            document.getElementById('interceptionResult').innerHTML = matches.length ? matches.map(c =>
-                `<div class="bg-white dark:bg-[#0f172a] p-4 rounded-xl border-r-4 border-green-500 shadow-sm">
-                    <div class="flex flex-wrap justify-between items-center gap-2">
-                        <span class="font-bold break-words">${esc(c.store)}</span>
-                        <span class="font-bold text-indigo-500 flex-shrink-0">₪${c.value}</span>
-                    </div>
-                    ${c.title ? `<p class="text-xs text-gray-500 dark:text-gray-400 mt-1 break-words">${esc(c.title)}</p>` : ''}
-                    ${c.code ? `<div dir="ltr" class="bg-gray-100 dark:bg-gray-800 p-2 text-center font-mono mt-2 rounded text-sm select-all break-all text-indigo-400">${esc(c.code)} ${c.cvv ? `| CVV: ${esc(c.cvv)}` : ''}</div>` : ''}
-                </div>`).join('') : '<div class="text-center py-8 text-gray-500 text-sm"><p>לא נמצאה התאמה ישירה — לחץ "בדוק ב-AI" למעלה!</p></div>';
+            const q = document.getElementById('modalSearch').value.trim();
+            const expanded = expandSearchQuery(q);
+            document.querySelectorAll('.store-item').forEach(el => {
+                if (!expanded.qNorm) { el.style.display = 'flex'; return; }
+                const sNorm = normalizeText(el.dataset.storeName || el.innerText);
+                const match = expanded.variants.some(v => phraseMatchScore(v, sNorm) >= 68);
+                el.style.display = match ? 'flex' : 'none';
+            });
         };
 
         window.startNFCScan = async () => {
@@ -1693,11 +2452,11 @@
 
         window.showUndoToast = (msg, fn) => {
             const t = document.getElementById('undoToast'), p = document.getElementById('toastProgress');
-            clearTimeout(toastTimeout); p.style.transition = 'none'; p.style.width = '100%';
+            clearTimeout(undoToastTimeout); p.style.transition = 'none'; p.style.width = '100%';
             document.getElementById('toastMessage').innerText = msg; undoCallback = fn;
             t.classList.remove('hidden-toast'); t.classList.add('visible-toast');
             requestAnimationFrame(() => { p.style.transition = 'width 8s linear'; p.style.width = '0%'; });
-            toastTimeout = setTimeout(() => window.hideUndoToast(), 8000);
+            undoToastTimeout = setTimeout(() => window.hideUndoToast(), 8000);
         };
         window.hideUndoToast = () => { const t = document.getElementById('undoToast'); t.classList.remove('visible-toast'); t.classList.add('hidden-toast'); };
         window.triggerUndo = () => { if (undoCallback) undoCallback(); window.hideUndoToast(); };
@@ -1720,59 +2479,145 @@
         }
 
         function checkLegalNotice() { if (isAdmin || localStorage.getItem(STORAGE_LEGAL_KEY) === "1") return; openLegalModal(false); }
-        window.openLegalModal = (allowClose) => { document.getElementById('legalCloseX').classList.toggle('hidden', !allowClose); document.getElementById('legalModal').classList.remove('hidden'); };
+        window.openLegalModal = (allowClose) => { document.getElementById('legalCloseX').classList.toggle('hidden', !allowClose); openModal('legalModal'); };
         window.acceptLegalNotice = () => { localStorage.setItem(STORAGE_LEGAL_KEY, "1"); closeModal('legalModal'); };
 
         function checkExpirations() {
             if (!("Notification" in window) || Notification.permission !== "granted") return;
-            const today = new Date();
             coupons.forEach(c => {
-                if (!c.exp) return;
-                const diffDays = Math.ceil((new Date(c.exp) - today) / 86400000);
-                if ([90, 30, 7].includes(diffDays)) new Notification("Qpon-M תזכורת", { body: `ההטבה ב-${c.store} תפוג בעוד ${diffDays} ימים`, icon: "icon.jpg" });
+                const st = getCouponDateStatus(c);
+                if ([90, 30, 7].includes(st.diffDays)) new Notification("Qpon-M תזכורת", { body: `ההטבה ב-${c.store} תפוג בעוד ${st.diffDays} ימים`, icon: "icon.jpg" });
+            });
+        }
+
+        function updateCategoryCounts() {
+            const cats = ['all', 'food', 'fashion', 'home', 'gifts', 'expiring', 'pinned', 'expired'];
+            cats.forEach(cat => {
+                const el = document.getElementById(`cnt-cat-${cat}`);
+                if (!el) return;
+                const cnt = coupons.filter(c => {
+                    if (hideExpired && cat !== 'expired' && getCouponDateStatus(c).isExpired) return false;
+                    return couponMatchesCategory(c, cat);
+                }).length;
+                el.innerText = cnt > 0 ? `(${cnt})` : '';
+            });
+        }
+
+        function sortCouponsList(items, isSearching) {
+            const catOrder = { food: 1, fashion: 2, home: 3, gifts: 4 };
+            const getExpMs = (c) => getCouponDateStatus(c).expDate?.getTime() ?? Number.MAX_SAFE_INTEGER;
+            const getCreatedMs = (c) => {
+                if (c.createdAt) { const t = new Date(c.createdAt).getTime(); if (!isNaN(t)) return t; }
+                const numId = Number(c.id);
+                return Number.isFinite(numId) ? numId : 0;
+            };
+
+            return items.sort((aObj, bObj) => {
+                const a = aObj.c, b = bObj.c;
+                // When searching, prioritize relevance score first (and active before expired)
+                if (isSearching && Math.abs(bObj.score - aObj.score) >= 8) {
+                    return bObj.score - aObj.score;
+                }
+                if (currentSort === 'smart') {
+                    const pinDiff = (b.isPinned === true) - (a.isPinned === true);
+                    if (pinDiff !== 0) return pinDiff;
+                    const aExp = getCouponDateStatus(a).isExpired ? 1 : 0;
+                    const bExp = getCouponDateStatus(b).isExpired ? 1 : 0;
+                    if (aExp !== bExp) return aExp - bExp;
+                    return getExpMs(a) - getExpMs(b);
+                }
+                if (currentSort === 'value_desc') return (Number(b.value) || 0) - (Number(a.value) || 0);
+                if (currentSort === 'value_asc') return (Number(a.value) || 0) - (Number(b.value) || 0);
+                if (currentSort === 'exp_asc') return getExpMs(a) - getExpMs(b);
+                if (currentSort === 'exp_desc') return getExpMs(b) - getExpMs(a);
+                if (currentSort === 'stores_desc') return (b.stores?.length || 0) - (a.stores?.length || 0);
+                if (currentSort === 'name_asc') return String(a.store || '').localeCompare(String(b.store || ''), 'he');
+                if (currentSort === 'name_desc') return String(b.store || '').localeCompare(String(a.store || ''), 'he');
+                if (currentSort === 'newest') return getCreatedMs(b) - getCreatedMs(a);
+                if (currentSort === 'oldest') return getCreatedMs(a) - getCreatedMs(b);
+                if (currentSort === 'category') {
+                    const d = (catOrder[a.category] || 9) - (catOrder[b.category] || 9);
+                    return d !== 0 ? d : (Number(b.value) || 0) - (Number(a.value) || 0);
+                }
+                return 0;
             });
         }
 
         function renderCoupons() {
+            updateCategoryCounts();
             const container = document.getElementById('couponsContainer');
+            const fuzzyHint = document.getElementById('searchFuzzyHint');
+            const summaryEl = document.getElementById('filteredSummaryText');
             container.innerHTML = '';
-            let filtered = coupons.filter(c => {
-                const catOk = currentCategory === 'all' || c.category === currentCategory;
-                if (!catOk) return false;
-                if (!mainSearchQuery) return true;
-                const hay = [c.store, c.title, c.notes, c.code, c.cvv, ...(c.stores || [])].join(' ').toLowerCase();
-                return hay.includes(mainSearchQuery);
-            });
-            filtered.sort((a, b) => (b.isPinned === true) - (a.isPinned === true) || new Date(a.exp) - new Date(b.exp));
 
-            if (!filtered.length) {
-                container.innerHTML = `<div class="text-center py-12 opacity-50 col-span-full"><i class="fas fa-wallet text-6xl mb-4 text-gray-500"></i><p class="text-xl">אין הטבות תואמות בארנק</p></div>`;
+            const expanded = expandSearchQuery(mainSearchQuery);
+            const isSearching = Boolean(expanded.qNorm);
+
+            if (isSearching && expanded.canonical && normalizeText(expanded.canonical) !== expanded.qNorm) {
+                fuzzyHint.classList.remove('hidden');
+                fuzzyHint.innerHTML = `
+                    <span>✨ חיפוש חכם מזהה גם: <strong>${esc(expanded.canonical)}</strong></span>
+                    <button onclick="openPaymentSimulator('${jsSafe(expanded.canonical)}')" class="underline font-bold text-purple-300">בדוק גם ב-AI ↗</button>
+                `;
+            } else {
+                fuzzyHint.classList.add('hidden');
+            }
+
+            let matched = coupons
+                .filter(c => {
+                    if (hideExpired && currentCategory !== 'expired' && getCouponDateStatus(c).isExpired) return false;
+                    return couponMatchesCategory(c, currentCategory);
+                })
+                .map(c => ({ c, ...scoreCouponForQuery(c, expanded) }))
+                .filter(x => !isSearching || x.score >= 60);
+
+            matched = sortCouponsList(matched, isSearching);
+
+            // Show filtered subtotal when filtering or searching
+            if (isSearching || currentCategory !== 'all' || hideExpired) {
+                const subSum = matched.reduce((acc, x) => acc + (Number(x.c.value) || 0), 0);
+                summaryEl.classList.remove('hidden');
+                summaryEl.innerText = `מוצג כעת: ₪${subSum.toLocaleString()} (${matched.length} הטבות)`;
+            } else {
+                summaryEl.classList.add('hidden');
+            }
+
+            if (!matched.length) {
+                container.innerHTML = `
+                <div class="text-center py-12 col-span-full space-y-3">
+                    <i class="fas fa-wallet text-5xl opacity-40 text-gray-500"></i>
+                    <p class="text-lg font-bold opacity-70">אין הטבות תואמות לסינון הנוכחי</p>
+                    ${isSearching ? `
+                    <button onclick="openPaymentSimulator('${jsSafe(expanded.canonical || mainSearchQuery)}')" class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-sm font-bold shadow-lg inline-flex items-center gap-2">
+                        <i class="fas fa-wand-magic-sparkles"></i> בדוק ב-AI אם תו בארנק מתקבל ב-"${esc(expanded.canonical || mainSearchQuery)}"
+                    </button>` : (currentCategory !== 'all' ? `<button onclick="filterCategory('all')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">הצג את כל ההטבות</button>` : '')}
+                </div>`;
                 return;
             }
 
-            filtered.forEach(c => {
-                const today = new Date(); today.setHours(0, 0, 0, 0);
-                const expDate = new Date(c.exp); expDate.setHours(0, 0, 0, 0);
-                const isExpired = expDate < today;
-                const isUrgent = !isExpired && expDate < new Date(new Date().setMonth(new Date().getMonth() + 3));
+            matched.forEach(({ c, matchedLabel }) => {
+                const st = getCouponDateStatus(c);
+                const isExpired = st.isExpired;
+                const isUrgent = st.isUrgent;
                 const isSelected = selectedIds.has(String(c.id));
 
                 let statusLabel = '', borderClass = 'border-indigo-500', opacityClass = '';
                 if (isExpired) { statusLabel = `<span class="text-[10px] bg-gray-600 text-gray-200 px-2 py-0.5 rounded-full font-bold">פג תוקף</span>`; borderClass = 'border-gray-500'; opacityClass = 'opacity-75 grayscale'; }
-                else if (isUrgent) { statusLabel = `<span class="text-[10px] bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 px-2 py-0.5 rounded-full font-bold">פג בקרוב</span>`; borderClass = 'border-red-500'; }
+                else if (isUrgent) { statusLabel = `<span class="text-[10px] bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 px-2 py-0.5 rounded-full font-bold">פג בעוד ${st.diffDays} ימים</span>`; borderClass = 'border-red-500'; }
 
                 const cardBorder = isSelected ? 'selected-card' : (c.isPinned ? 'pinned-card' : ('border-r-4 ' + borderClass));
-                const jsSafe = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
                 const storeCount = (c.stores || []).length;
+                const safeId = jsSafe(c.id);
+                const expDisplay = st.expDate ? st.expDate.toLocaleDateString('he-IL') : 'ללא תוקף';
 
                 container.innerHTML += `
-                <div onmousedown="startCardPress(${c.id}, event)" onmouseup="cancelCardPress()" onmouseleave="cancelCardPress()"
-                     ontouchstart="startCardPress(${c.id}, event)" ontouchend="cancelCardPress()" ontouchmove="cancelCardPress()"
-                     onclick="handleCardClick(${c.id}, event)"
+                <div onmousedown="startCardPress('${safeId}', event)" onmouseup="cancelCardPress()" onmouseleave="cancelCardPress()"
+                     ontouchstart="startCardPress('${safeId}', event)" ontouchend="cancelCardPress()" ontouchmove="cancelCardPress()"
+                     onclick="handleCardClick('${safeId}', event)"
                      class="glass p-5 rounded-3xl relative transition hover:shadow-2xl flex flex-col h-full bg-white/50 dark:bg-[#1e293b]/60 cursor-pointer ${cardBorder} ${opacityClass}">
                     ${selectionMode ? `<div class="absolute top-3 left-3 w-6 h-6 rounded-full flex items-center justify-center ${isSelected ? 'bg-purple-600 text-white' : 'bg-gray-200 dark:bg-gray-700'}"><i class="fas fa-check text-xs ${isSelected ? '' : 'opacity-0'}"></i></div>` : ''}
 
-                    <!-- כותרת ולוגו (ללא חיתוך) -->
+                    <!-- כותרת ולוגו -->
                     <div class="flex justify-between items-start gap-2 mb-3">
                         <div class="flex items-start gap-3.5 flex-1 min-w-0">
                             ${c.image
@@ -1781,24 +2626,29 @@
                             }
                             <div class="min-w-0 flex-1 pt-0.5">
                                 <h3 class="font-bold text-lg text-gray-900 dark:text-white leading-snug break-words">${esc(c.store)}</h3>
-                                <div class="flex flex-wrap items-center gap-2 mt-1">${statusLabel}${c.isPinned ? '<i class="fas fa-thumbtack text-yellow-500 text-xs"></i>' : ''}</div>
+                                <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                                    ${statusLabel}
+                                    ${c.isPinned ? '<i class="fas fa-thumbtack text-yellow-500 text-xs"></i>' : ''}
+                                    ${(isSearching && matchedLabel) ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 font-bold">🎯 ${esc(matchedLabel)}</span>` : ''}
+                                </div>
                             </div>
                         </div>
                         ${!selectionMode ? `
                         <div class="relative flex-shrink-0">
-                            <button onclick="toggleMenu(${c.id}, event)" class="text-gray-400 hover:text-indigo-500 p-2 rounded-full"><i class="fas fa-ellipsis-v"></i></button>
-                            <div id="menu-${c.id}" class="hidden absolute left-0 top-8 bg-white dark:bg-[#0f172a] shadow-xl rounded-xl z-20 w-36 border border-gray-200 dark:border-gray-700 py-1">
-                                <button onclick="openEditModal(${c.id})" class="w-full text-right px-4 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-800 flex items-center gap-2"><i class="fas fa-pen text-blue-500 w-4"></i> ערוך</button>
-                                <button onclick="deleteCoupon(${c.id})" class="w-full text-right px-4 py-2 text-sm hover:bg-red-50 dark:hover:bg-red-900/20 text-red-500 flex items-center gap-2"><i class="fas fa-trash-alt w-4"></i> מחק</button>
+                            <button onclick="toggleMenu('${safeId}', event)" class="text-gray-400 hover:text-indigo-500 p-2 rounded-full"><i class="fas fa-ellipsis-v"></i></button>
+                            <div id="menu-${esc(c.id)}" class="hidden absolute left-0 top-8 bg-white dark:bg-[#0f172a] shadow-xl rounded-xl z-20 w-44 border border-gray-200 dark:border-gray-700 py-1">
+                                <button onclick="partialRedeemCoupon('${safeId}')" class="w-full text-right px-4 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-800 flex items-center gap-2"><i class="fas fa-coins text-emerald-500 w-4"></i> מימוש חלקי / יתרה</button>
+                                <button onclick="openEditModal('${safeId}')" class="w-full text-right px-4 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-800 flex items-center gap-2"><i class="fas fa-pen text-blue-500 w-4"></i> ערוך</button>
+                                <button onclick="deleteCoupon('${safeId}')" class="w-full text-right px-4 py-2 text-sm hover:bg-red-50 dark:hover:bg-red-900/20 text-red-500 flex items-center gap-2"><i class="fas fa-trash-alt w-4"></i> מחק</button>
                             </div>
                         </div>` : ''}
                     </div>
 
-                    <!-- תיאור מלא והערות (ללא חיתוך) -->
+                    <!-- תיאור מלא והערות -->
                     <p class="text-sm text-gray-700 dark:text-gray-200 mb-2 leading-relaxed break-words">${esc(c.title || 'הטבה אישית')}</p>
                     ${c.notes ? `<p class="text-xs text-gray-500 dark:text-gray-400 mb-3 leading-relaxed break-words">💡 ${esc(c.notes)}</p>` : ''}
 
-                    <!-- פרטי כרטיס מלאים: מספר כרטיס + CVV + PIN (מוצג ישירות בעמוד הראשי!) -->
+                    <!-- פרטי כרטיס מלאים: מספר כרטיס + CVV + PIN -->
                     ${(c.code || c.cvv || c.pin) ? `
                     <div class="mb-3 space-y-2 bg-indigo-50/90 dark:bg-indigo-900/20 p-3 rounded-2xl border border-dashed border-indigo-300 dark:border-indigo-800">
                         ${c.code ? `
@@ -1829,13 +2679,13 @@
                     <!-- תחתית: תוקף, סכום וכפתורי פעולה -->
                     <div class="mt-auto pt-2 flex flex-wrap justify-between items-end gap-3 border-t border-gray-100 dark:border-gray-800/80">
                         <span class="text-xs bg-gray-100 dark:bg-gray-700 px-2.5 py-1 rounded-lg text-gray-600 dark:text-gray-300 inline-flex items-center gap-1.5">
-                            <i class="far fa-calendar-alt"></i> ${new Date(c.exp).toLocaleDateString('he-IL')}
+                            <i class="far fa-calendar-alt"></i> ${expDisplay}
                         </span>
                         <div class="flex items-center gap-3 mr-auto">
-                            <span class="text-2xl md:text-3xl font-black text-indigo-600 dark:text-indigo-400">₪${c.value}</span>
+                            <span class="text-2xl md:text-3xl font-black text-indigo-600 dark:text-indigo-400">₪${(Number(c.value) || 0).toLocaleString()}</span>
                             <div class="flex gap-1.5">
-                                <button onclick="event.stopPropagation(); togglePin(${c.id})" class="w-8 h-8 rounded-full bg-yellow-50 dark:bg-yellow-900/20 text-yellow-600 flex items-center justify-center" title="נעץ"><i class="fas fa-thumbtack text-xs"></i></button>
-                                <button onclick="event.stopPropagation(); openStoresModal(${c.id})" class="relative w-8 h-8 rounded-full bg-blue-50 dark:bg-blue-900/20 text-blue-600 flex items-center justify-center" title="חנויות מקבלות (${storeCount})">
+                                <button onclick="event.stopPropagation(); togglePin('${safeId}')" class="w-8 h-8 rounded-full bg-yellow-50 dark:bg-yellow-900/20 text-yellow-600 flex items-center justify-center" title="נעץ"><i class="fas fa-thumbtack text-xs"></i></button>
+                                <button onclick="event.stopPropagation(); openStoresModal('${safeId}')" class="relative w-8 h-8 rounded-full bg-blue-50 dark:bg-blue-900/20 text-blue-600 flex items-center justify-center" title="חנויות מקבלות (${storeCount})">
                                     <i class="fas fa-store text-xs"></i>
                                     ${storeCount > 0 ? `<span class="absolute -top-1.5 -right-1.5 bg-blue-600 text-white text-[9px] font-bold px-1 rounded-full min-w-[16px]">${storeCount}</span>` : ''}
                                 </button>
@@ -1847,7 +2697,12 @@
             });
         }
 
-        function updateTotal() { document.getElementById('totalValueDisplay').innerText = `₪${coupons.reduce((a, c) => a + (Number(c.value) || 0), 0).toLocaleString()}`; }
+        function updateTotal() {
+            const activeTotal = coupons
+                .filter(c => !getCouponDateStatus(c).isExpired)
+                .reduce((a, c) => a + (Number(c.value) || 0), 0);
+            document.getElementById('totalValueDisplay').innerText = `₪${activeTotal.toLocaleString()}`;
+        }
 
         let deferredPrompt;
         window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; document.getElementById('installBtn').classList.remove('hidden'); });
