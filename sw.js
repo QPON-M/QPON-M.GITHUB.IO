@@ -1,4 +1,4 @@
-const CACHE_NAME = 'qpon-m-v7';
+const CACHE_NAME = 'qpon-m-v8';
 const urlsToCache = [
   './',
   './index.html',
