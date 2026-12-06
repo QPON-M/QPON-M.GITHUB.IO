@@ -14,6 +14,15 @@
     <link rel="icon" type="image/jpeg" href="icon.jpg">
     <link rel="apple-touch-icon" href="icon.jpg">
 
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+    <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js">
+    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js">
+    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js">
+
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -629,11 +638,15 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
         import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-        import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, onSnapshot, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import {
+            initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager, memoryLocalCache,
+            doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, onSnapshot, collection, getDocs
+        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
         const ADMIN_EMAILS = ["meirhadad74@gmail.com", "meirhadad75@gmail.com"];
         const STORAGE_LEGAL_KEY = "qpon_m_legal_ack_v1";
         const STORAGE_NOTIF_KEY = "qpon_m_notif_sent_v1";
+        const STORAGE_LAST_SESSION_KEY = "qpon_m_last_session_v1";
 
         const firebaseConfig = {
             apiKey: "AIzaSyA5tUBPRJDAGsktKuMw0bsxytCMyENVxhE",
@@ -647,7 +660,65 @@
 
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
-        const db = getFirestore(app);
+        let db;
+        try {
+            db = initializeFirestore(app, {
+                localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+                experimentalAutoDetectLongPolling: true
+            });
+        } catch (_) {
+            try {
+                db = initializeFirestore(app, {
+                    localCache: memoryLocalCache(),
+                    experimentalAutoDetectLongPolling: true
+                });
+            } catch (__) {
+                db = getFirestore(app);
+            }
+        }
+
+        // מטמון IndexedDB מהיר (ללא מגבלת 5MB — טוען את כל הקופונים והתמונות תוך אלפיות שנייה!)
+        const fastIdb = {
+            open() {
+                return new Promise((resolve) => {
+                    if (typeof indexedDB === "undefined") return resolve(null);
+                    try {
+                        const req = indexedDB.open("qpon_m_instant_cache_v1", 1);
+                        req.onupgradeneeded = () => {
+                            if (!req.result.objectStoreNames.contains("wallets")) {
+                                req.result.createObjectStore("wallets");
+                            }
+                        };
+                        req.onsuccess = () => resolve(req.result);
+                        req.onerror = () => resolve(null);
+                    } catch (_) { resolve(null); }
+                });
+            },
+            async get(uid) {
+                const idb = await this.open();
+                if (!idb) return null;
+                return new Promise((resolve) => {
+                    try {
+                        const tx = idb.transaction("wallets", "readonly");
+                        const req = tx.objectStore("wallets").get(String(uid));
+                        req.onsuccess = () => { idb.close(); resolve(req.result || null); };
+                        req.onerror = () => { idb.close(); resolve(null); };
+                    } catch (_) { idb.close(); resolve(null); }
+                });
+            },
+            async set(uid, value) {
+                const idb = await this.open();
+                if (!idb) return;
+                return new Promise((resolve) => {
+                    try {
+                        const tx = idb.transaction("wallets", "readwrite");
+                        tx.objectStore("wallets").put(value, String(uid));
+                        tx.oncomplete = () => { idb.close(); resolve(); };
+                        tx.onerror = () => { idb.close(); resolve(); };
+                    } catch (_) { idb.close(); resolve(); }
+                });
+            }
+        };
 
         let user = null;
         let isAdmin = false;
@@ -684,6 +755,8 @@
         let unsubscribeTrash = null;
         let itemsLoadedFromCloud = false;
         let migrationInFlight = false;
+        let itemsWatchdogTimer = null;
+        let hydratedUid = null;
 
         const sleep = (ms) => new Promise(r => setTimeout(r, ms));
         document.getElementById('copyrightYear').innerText = new Date().getFullYear();
@@ -1157,6 +1230,8 @@
         }
 
         function stopAllCloudListeners() {
+            clearTimeout(itemsWatchdogTimer);
+            itemsWatchdogTimer = null;
             if (unsubscribeProfile) { unsubscribeProfile(); unsubscribeProfile = null; }
             if (unsubscribeItems) { unsubscribeItems(); unsubscribeItems = null; }
             if (unsubscribeTrash) { unsubscribeTrash(); unsubscribeTrash = null; }
@@ -1311,11 +1386,60 @@
             }
         };
 
+        async function hydrateInstantFromLocalCache(uid) {
+            if (!uid) return false;
+            let cached = await fastIdb.get(uid);
+            if (!cached || !Array.isArray(cached.coupons) || !cached.coupons.length) {
+                const fallback = findBestLocalRescueBackup(uid);
+                if (fallback && fallback.priority === 2) cached = fallback.data;
+            }
+            if (!cached) return false;
+            if (cached.settings) applySettingsToUI(cached.settings);
+            if (Array.isArray(cached.coupons) && cached.coupons.length > 0 && coupons.length === 0) {
+                coupons = cached.coupons;
+                trash = Array.isArray(cached.trash) ? cached.trash : [];
+                renderCoupons();
+                updateTotal();
+                updateTrashBadge();
+                return true;
+            }
+            return false;
+        }
+
         function init() {
             initScrollDock();
             initBackNavigation();
             attachSwipeDismiss(document.getElementById('toast'), () => document.getElementById('toast').classList.remove('show'));
             attachSwipeDismiss(document.getElementById('undoToast'), () => window.hideUndoToast());
+
+            // טעינה מיידית (0ms) לפני ש-Firebase Auth מסיים להתחבר לרשת
+            try {
+                const lastSess = JSON.parse(localStorage.getItem(STORAGE_LAST_SESSION_KEY) || "null");
+                if (lastSess && lastSess.uid && (lastSess.isAdmin || lastSess.isApproved)) {
+                    hydratedUid = lastSess.uid;
+                    document.getElementById('authOverlay')?.classList.add('hidden');
+                    const userAvatar = document.getElementById('userAvatar');
+                    if (userAvatar) {
+                        userAvatar.classList.remove('hidden');
+                        userAvatar.innerHTML = `<img src="${esc(lastSess.photoURL || 'icon.jpg')}" class="w-full h-full object-cover">`;
+                    }
+                    if (document.getElementById('userEmailDisplay')) document.getElementById('userEmailDisplay').innerText = lastSess.email || "";
+                    document.getElementById('adminScopeBar')?.classList.toggle('hidden', !lastSess.isAdmin);
+                    setSyncBadge('saving', 'מתחבר לענן...');
+                    hydrateInstantFromLocalCache(lastSess.uid);
+                }
+            } catch (_) {}
+
+            // התאוששות אוטומטית בחזרת אינטרנט או חזרה לאפליקציה (מונע צורך ברענון!)
+            const recoverIfStuck = () => {
+                if (user && activeTargetUid && !itemsLoadedFromCloud) {
+                    forcePullItemsOnce(activeTargetUid);
+                }
+            };
+            window.addEventListener('online', recoverIfStuck);
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') recoverIfStuck();
+            });
 
             document.addEventListener('keydown', (e) => {
                 if (e.key !== 'Escape') return;
@@ -1333,10 +1457,11 @@
                 const emailDisplay = document.getElementById('userEmailDisplay');
                 const adminBar = document.getElementById('adminScopeBar');
 
-                clearAllInMemoryState();
                 approvalOverlay.classList.add('hidden');
 
                 if (currentUserData) {
+                    const sameHydratedUser = hydratedUid === currentUserData.uid;
+                    if (!sameHydratedUser) clearAllInMemoryState();
                     user = currentUserData;
                     isAdmin = ADMIN_EMAILS.includes((user.email || "").toLowerCase().trim());
                     overlay.classList.add('hidden');
@@ -1348,6 +1473,9 @@
                     openWalletForUid(user.uid, user.displayName || user.email);
                     checkLegalNotice();
                 } else {
+                    localStorage.removeItem(STORAGE_LAST_SESSION_KEY);
+                    hydratedUid = null;
+                    clearAllInMemoryState();
                     user = null;
                     isAdmin = false;
                     adminBar.classList.add('hidden');
@@ -1369,15 +1497,31 @@
         }
 
         function persistLocalSafeBackup(uid) {
-            if (!uid || coupons.length === 0) return;
-            try {
-                localStorage.setItem(`qpon_safe_backup_${uid}`, JSON.stringify({
-                    savedAt: new Date().toISOString(),
-                    coupons,
-                    trash,
-                    settings: userSettings
-                }));
-            } catch (_) {}
+            if (!uid) return;
+            const snapshot = {
+                savedAt: new Date().toISOString(),
+                coupons,
+                trash,
+                settings: userSettings
+            };
+            // 1) שמירה מלאה ב-IndexedDB (ללא מגבלת נפח, כולל כל התמונות לטעינה מיידית)
+            fastIdb.set(uid, snapshot);
+            // 2) גיבוי נוסף ב-localStorage (ואם מלא בגלל תמונות — שומר גרסה קלה בלי תמונות כך שהנתונים לעולם לא יאבדו)
+            if (coupons.length > 0) {
+                try {
+                    localStorage.setItem(`qpon_safe_backup_${uid}`, JSON.stringify(snapshot));
+                } catch (_) {
+                    try {
+                        const slim = {
+                            savedAt: snapshot.savedAt,
+                            coupons: coupons.map(({ image, ...rest }) => rest),
+                            trash: trash.map(({ image, ...rest }) => rest),
+                            settings: userSettings
+                        };
+                        localStorage.setItem(`qpon_safe_backup_${uid}`, JSON.stringify(slim));
+                    } catch (__) {}
+                }
+            }
         }
 
         async function migrateLegacyArraysToSubcollections(uid, legacyCoupons, legacyTrash) {
@@ -1424,12 +1568,49 @@
             }
         }
 
-        function startSubcollectionListeners(targetUid) {
+        async function forcePullItemsOnce(targetUid) {
+            if (!targetUid || targetUid !== activeTargetUid) return;
+            try {
+                const snap = await getDocs(collection(db, "wallets", targetUid, "items"));
+                if (targetUid !== activeTargetUid) return;
+                document.getElementById('dataLoader')?.classList.add('hidden');
+                itemsLoadedFromCloud = true;
+                coupons = snap.docs.map(d => {
+                    const data = d.data() || {};
+                    return { ...data, id: data.id !== undefined ? data.id : d.id };
+                });
+                lastConfirmedCloudCount = coupons.length;
+                setSyncBadge('ok', 'מסונכרן לענן');
+                persistLocalSafeBackup(targetUid);
+                refreshRescueBanner();
+                renderCoupons();
+                updateTotal();
+            } catch (err) {
+                console.warn("Watchdog pull retry:", err);
+            }
+        }
+
+        function startSubcollectionListeners(targetUid, { silentOnPermErr = false } = {}) {
             if (unsubscribeItems) { unsubscribeItems(); unsubscribeItems = null; }
             if (unsubscribeTrash) { unsubscribeTrash(); unsubscribeTrash = null; }
+            clearTimeout(itemsWatchdogTimer);
+
+            // מנגנון התאוששות אוטומטי: אם החיבור החי מתעכב (למשל ב-VPN/מובייל) — שולף ישירות בלי צורך ברענון!
+            itemsWatchdogTimer = setTimeout(() => {
+                if (!itemsLoadedFromCloud && activeTargetUid === targetUid) {
+                    forcePullItemsOnce(targetUid);
+                }
+            }, 3500);
 
             unsubscribeItems = onSnapshot(collection(db, "wallets", targetUid, "items"), (snap) => {
-                itemsLoadedFromCloud = true;
+                // מונע הבהוב ריק אם המטמון של Firestore עדיין ריק אבל כבר הצגנו מהמטמון המהיר שלנו
+                if (snap.metadata.fromCache && snap.empty && coupons.length > 0) return;
+
+                document.getElementById('dataLoader')?.classList.add('hidden');
+                if (!snap.metadata.fromCache) {
+                    clearTimeout(itemsWatchdogTimer);
+                    itemsLoadedFromCloud = true;
+                }
                 coupons = snap.docs.map(d => {
                     const data = d.data() || {};
                     return { ...data, id: data.id !== undefined ? data.id : d.id };
@@ -1444,11 +1625,14 @@
                 updateTotal();
                 checkExpirations();
             }, (err) => {
+                if (silentOnPermErr && err?.code === 'permission-denied') return;
+                document.getElementById('dataLoader')?.classList.add('hidden');
                 setSyncBadge('err', 'שגיאת הרשאת ענן');
                 showToast("⚠️ שגיאת קריאת הטבות: ודא שפרסמת את firestore.rules המעודכן (" + err.message + ")");
             });
 
             unsubscribeTrash = onSnapshot(collection(db, "wallets", targetUid, "trash"), (snap) => {
+                if (snap.metadata.fromCache && snap.empty && trash.length > 0) return;
                 trash = snap.docs.map(d => {
                     const data = d.data() || {};
                     return { ...data, id: data.id !== undefined ? data.id : d.id };
@@ -1461,47 +1645,74 @@
         async function openWalletForUid(targetUid, label) {
             if (!user) return;
             stopAllCloudListeners();
+            const switchedWallet = activeTargetUid && activeTargetUid !== targetUid;
             activeTargetUid = targetUid;
             cloudLoaded = false;
             itemsLoadedFromCloud = false;
             lastConfirmedCloudCount = 0;
             exitSelectionMode();
+            if (switchedWallet) { coupons = []; trash = []; }
 
             const hint = document.getElementById('adminActiveScopeHint');
             if (hint) hint.innerText = targetUid === user.uid ? "הארנק האישי שלי" : `עורך עבור: ${label}`;
 
-            document.getElementById('dataLoader').classList.remove('hidden');
-            setSyncBadge('saving', 'טוען מהענן...');
+            // 1) טעינה מיידית ממטמון IndexedDB מקומי (מציג קופונים מיד ללא דיליי!)
+            const hadInstantCache = coupons.length > 0 || await hydrateInstantFromLocalCache(targetUid);
+            if (!hadInstantCache) document.getElementById('dataLoader').classList.remove('hidden');
+            setSyncBadge('saving', hadInstantCache ? 'מסנכרן...' : 'טוען מהענן...');
+
             const docRef = doc(db, "wallets", targetUid);
 
-            // בדיקה יזומה מול השרת לפני יצירת פרופיל חדש (לעולם לא יוצר ולא דורס coupons!)
+            // 2) הפעלה מקבילית מיידית של טעינת הקופונים (בלי לחכות קודם למסמך הפרופיל!)
+            let knownApproved = isAdmin;
             try {
-                const preSnap = await getDoc(docRef);
-                if (!preSnap.exists() && targetUid === user.uid) {
-                    await setDoc(docRef, {
-                        ownerUid: user.uid,
-                        ownerEmail: user.email || "",
-                        ownerName: user.displayName || "",
-                        ownerPhoto: user.photoURL || "",
-                        isApproved: isAdmin ? true : false,
-                        isBlocked: false,
-                        migratedToSubcollections: true,
-                        settings: userSettings,
-                        lastUpdated: new Date().toISOString()
-                    }, { merge: true });
-                }
-            } catch (err) {
-                console.warn("Profile init check:", err);
+                const s = JSON.parse(localStorage.getItem(STORAGE_LAST_SESSION_KEY) || "null");
+                if (s && s.uid === targetUid && s.isApproved) knownApproved = true;
+            } catch (_) {}
+            if (knownApproved) {
+                startSubcollectionListeners(targetUid, { silentOnPermErr: !isAdmin });
             }
 
+            // 3) מאזין לפרופיל ולהגדרות במקביל (ללא getDoc חוסם!)
             unsubscribeProfile = onSnapshot(docRef, (docSnap) => {
-                document.getElementById('dataLoader').classList.add('hidden');
-                if (!docSnap.exists()) return;
+                if (!docSnap.exists()) {
+                    // יצירת פרופיל ראשוני רק כשהשרת אישר שאין מסמך (לעולם לא ממטמון אופליין ולעולם לא דורס coupons)
+                    if (!docSnap.metadata.fromCache && targetUid === user.uid) {
+                        setDoc(docRef, {
+                            ownerUid: user.uid,
+                            ownerEmail: user.email || "",
+                            ownerName: user.displayName || "",
+                            ownerPhoto: user.photoURL || "",
+                            isApproved: isAdmin ? true : false,
+                            isBlocked: false,
+                            migratedToSubcollections: true,
+                            settings: userSettings,
+                            lastUpdated: new Date().toISOString()
+                        }, { merge: true }).catch(() => {});
+                    }
+                    return;
+                }
 
                 cloudLoaded = true;
                 const data = docSnap.data() || {};
-                if (!isAdmin && targetUid === user.uid && (!data.isApproved || data.isBlocked)) {
+                const userApproved = isAdmin || (data.isApproved === true && data.isBlocked !== true);
+
+                if (targetUid === user.uid) {
+                    try {
+                        localStorage.setItem(STORAGE_LAST_SESSION_KEY, JSON.stringify({
+                            uid: user.uid,
+                            email: user.email || "",
+                            displayName: user.displayName || "",
+                            photoURL: user.photoURL || "",
+                            isAdmin,
+                            isApproved: userApproved
+                        }));
+                    } catch (_) {}
+                }
+
+                if (!isAdmin && targetUid === user.uid && !userApproved) {
                     stopAllCloudListeners();
+                    document.getElementById('dataLoader')?.classList.add('hidden');
                     document.getElementById('pendingUserEmail').innerText = user.email;
                     document.getElementById('approvalTitle').innerText = data.isBlocked ? "הגישה לחשבון נחסמה" : "ממתין לאישור מנהל";
                     document.getElementById('approvalIcon').className = data.isBlocked ? "fas fa-ban text-red-400" : "fas fa-user-clock";
@@ -1514,7 +1725,6 @@
                 document.getElementById('approvalOverlay').classList.add('hidden');
                 if (data.settings) applySettingsToUI(data.settings);
 
-                // אם נשארו נתונים מהמבנה הישן — מעביר אותם אוטומטית לתת-אוספים מבודדים בלי למחוק כלום
                 const hasLegacy = (Array.isArray(data.coupons) && data.coupons.length > 0) || (Array.isArray(data.trash) && data.trash.length > 0);
                 if (hasLegacy && !data.migratedToSubcollections) {
                     migrateLegacyArraysToSubcollections(targetUid, data.coupons || [], data.trash || []);
@@ -1522,7 +1732,7 @@
 
                 if (!unsubscribeItems) startSubcollectionListeners(targetUid);
             }, (error) => {
-                document.getElementById('dataLoader').classList.add('hidden');
+                document.getElementById('dataLoader')?.classList.add('hidden');
                 setSyncBadge('err', 'שגיאת חיבור');
                 showToast("⚠️ שגיאת סנכרון: " + error.message);
             });
@@ -1643,9 +1853,11 @@
         window.restoreFromLocalRescueBackup = async () => {
             document.getElementById('dataMenu')?.classList.add('hidden');
             if (!activeTargetUid) return showToast("יש להתחבר תחילה");
-            const found = findBestLocalRescueBackup(activeTargetUid);
-            if (!found) return showToast("לא נמצא גיבוי מקומי שמור בדפדפן זה — ניתן לייבא קובץ JSON/TXT.");
-            const toRestore = found.data.coupons.filter(it => !coupons.some(ex => String(ex.id) === String(it.id)));
+            const idbSnap = await fastIdb.get(activeTargetUid);
+            const lsFound = findBestLocalRescueBackup(activeTargetUid);
+            const sourceCoupons = (idbSnap?.coupons?.length ? idbSnap.coupons : lsFound?.data?.coupons) || [];
+            if (!sourceCoupons.length) return showToast("לא נמצא גיבוי מקומי שמור בדפדפן זה — ניתן לייבא קובץ JSON/TXT.");
+            const toRestore = sourceCoupons.filter(it => !coupons.some(ex => String(ex.id) === String(it.id)));
             if (!toRestore.length) return showToast("כל ההטבות מהגיבוי המקומי כבר נמצאות בענן ✓");
             const ok = await restoreCouponsBatchToCloud(toRestore);
             if (ok) {
@@ -2550,8 +2762,15 @@
             try { await signInWithPopup(auth, new GoogleAuthProvider()); }
             catch (e) { const err = document.getElementById('authError'); err.innerText = e.message; err.classList.remove('hidden'); }
         };
-        window.handleLogout = async () => { await signOut(auth); document.getElementById('userMenuDropdown').classList.add('hidden'); };
+        window.handleLogout = async () => {
+            localStorage.removeItem(STORAGE_LAST_SESSION_KEY);
+            hydratedUid = null;
+            await signOut(auth);
+            document.getElementById('userMenuDropdown').classList.add('hidden');
+        };
         window.handleSwitchAccount = async () => {
+            localStorage.removeItem(STORAGE_LAST_SESSION_KEY);
+            hydratedUid = null;
             await signOut(auth);
             const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
             try { await signInWithPopup(auth, p); } catch (_) {}
@@ -2966,6 +3185,7 @@
                 return;
             }
 
+            const cardsHtml = [];
             matched.forEach(({ c, matchedLabel }) => {
                 const st = getCouponDateStatus(c);
                 const isExpired = st.isExpired;
@@ -2981,7 +3201,7 @@
                 const safeId = jsSafe(c.id);
                 const expDisplay = st.expDate ? st.expDate.toLocaleDateString('he-IL') : 'ללא תוקף';
 
-                container.innerHTML += `
+                cardsHtml.push(`
                 <div onmousedown="startCardPress('${safeId}', event)" onmouseup="cancelCardPress()" onmouseleave="cancelCardPress()"
                      ontouchstart="startCardPress('${safeId}', event)" ontouchend="cancelCardPress()" ontouchmove="cancelCardPress()"
                      onclick="handleCardClick('${safeId}', event)"
@@ -2992,7 +3212,7 @@
                     <div class="flex justify-between items-start gap-2 mb-3">
                         <div class="flex items-start gap-3.5 flex-1 min-w-0">
                             ${c.image
-                                ? `<button type="button" onclick="event.stopPropagation(); openImageLightbox('${jsSafe(c.image)}')" class="w-12 h-12 rounded-2xl bg-white dark:bg-gray-800 flex-shrink-0 overflow-hidden border border-gray-200 dark:border-gray-700 hover:scale-105 transition" title="הגדל תמונה"><img src="${c.image}" class="w-full h-full object-cover"></button>`
+                                ? `<button type="button" onclick="event.stopPropagation(); openImageLightbox('${jsSafe(c.image)}')" class="w-12 h-12 rounded-2xl bg-white dark:bg-gray-800 flex-shrink-0 overflow-hidden border border-gray-200 dark:border-gray-700 hover:scale-105 transition" title="הגדל תמונה"><img src="${c.image}" loading="lazy" decoding="async" class="w-full h-full object-cover"></button>`
                                 : `<div class="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-gray-800 flex items-center justify-center flex-shrink-0 text-indigo-500 border border-gray-200 dark:border-gray-700"><i class="fas fa-gift text-lg"></i></div>`
                             }
                             <div class="min-w-0 flex-1 pt-0.5">
@@ -3064,8 +3284,9 @@
                             </div>
                         </div>
                     </div>
-                </div>`;
+                </div>`);
             });
+            container.innerHTML = cardsHtml.join('');
         }
 
         function updateTotal() {
