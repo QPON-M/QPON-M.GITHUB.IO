@@ -239,9 +239,13 @@
                     <div class="w-8 h-8 rounded-full flex-shrink-0 bg-green-100 dark:bg-green-900/30 flex items-center justify-center text-green-600 dark:text-green-400"><i class="fas fa-file-alt"></i></div>
                     <div class="break-words"><span class="font-bold block">הורד כטקסט (TXT)</span><span class="text-[11px] opacity-70 block">קריא + כולל CVV, הגדרות ומפתחות</span></div>
                 </button>
-                <button onclick="triggerUpload()" class="w-full text-right px-4 py-3 text-sm hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 flex items-center gap-3">
+                <button onclick="triggerUpload()" class="w-full text-right px-4 py-3 text-sm hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 flex items-center gap-3 border-b border-gray-100 dark:border-gray-700">
                     <div class="w-8 h-8 rounded-full flex-shrink-0 bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400"><i class="fas fa-upload"></i></div>
                     <div class="break-words"><span class="font-bold block">ייבוא קובץ גיבוי</span><span class="text-[11px] opacity-70 block">משחזר הטבות, הגדרות ומפתחות</span></div>
+                </button>
+                <button onclick="restoreFromLocalRescueBackup()" class="w-full text-right px-4 py-3 text-sm hover:bg-amber-50 dark:hover:bg-amber-900/20 text-amber-600 dark:text-amber-400 flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-full flex-shrink-0 bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center"><i class="fas fa-life-ring"></i></div>
+                    <div class="break-words"><span class="font-bold block">שחזור חירום מהדפדפן</span><span class="text-[11px] opacity-80 block">משחזר עותק שמור מהמכשיר לענן</span></div>
                 </button>
             </div>
 
@@ -269,6 +273,12 @@
     <!-- Main -->
     <main class="container mx-auto px-4 pt-5 max-w-md md:max-w-6xl flex-1">
         <div id="dataLoader" class="hidden flex justify-center py-4"><div class="loader"></div></div>
+        <div id="localRescueBanner" class="hidden mb-4 p-4 rounded-2xl bg-amber-500/15 border border-amber-400/50 text-amber-200 flex flex-wrap items-center justify-between gap-3">
+            <div class="text-xs md:text-sm font-bold leading-relaxed break-words">
+                🛟 נמצא גיבוי הצלה מקומי במכשיר עם <span id="rescueCountText">0</span> הטבות!
+            </div>
+            <button onclick="restoreFromLocalRescueBackup()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black transition">שחזר הכל לענן עכשיו</button>
+        </div>
 
         <div class="flex flex-wrap justify-between items-end mb-4 px-1 gap-3">
             <div>
@@ -619,7 +629,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
         import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, updateDoc, onSnapshot, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, onSnapshot, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
         const ADMIN_EMAILS = ["meirhadad74@gmail.com", "meirhadad75@gmail.com"];
         const STORAGE_LEGAL_KEY = "qpon_m_legal_ack_v1";
@@ -669,7 +679,11 @@
         let undoCallback = null;
         let undoToastTimeout = null;
         let simpleToastTimeout = null;
-        let unsubscribe = null;
+        let unsubscribeProfile = null;
+        let unsubscribeItems = null;
+        let unsubscribeTrash = null;
+        let itemsLoadedFromCloud = false;
+        let migrationInFlight = false;
 
         const sleep = (ms) => new Promise(r => setTimeout(r, ms));
         document.getElementById('copyrightYear').innerText = new Date().getFullYear();
@@ -1135,17 +1149,70 @@
             }
         }
 
+        function setSyncBadge(mode, label) {
+            const el = document.getElementById('connectionStatus');
+            if (!el) return;
+            const dot = mode === 'ok' ? 'bg-green-500' : (mode === 'saving' ? 'bg-amber-400 animate-pulse' : 'bg-red-500');
+            el.innerHTML = `<span class="w-2 h-2 rounded-full ${dot} flex-shrink-0"></span> ${esc(label)}`;
+        }
+
+        function stopAllCloudListeners() {
+            if (unsubscribeProfile) { unsubscribeProfile(); unsubscribeProfile = null; }
+            if (unsubscribeItems) { unsubscribeItems(); unsubscribeItems = null; }
+            if (unsubscribeTrash) { unsubscribeTrash(); unsubscribeTrash = null; }
+        }
+
         function clearAllInMemoryState() {
-            if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+            stopAllCloudListeners();
             coupons = [];
             trash = [];
             activeTargetUid = null;
             cloudLoaded = false;
+            itemsLoadedFromCloud = false;
             lastConfirmedCloudCount = 0;
+            document.getElementById('localRescueBanner')?.classList.add('hidden');
             exitSelectionMode();
             renderCoupons();
             updateTotal();
             updateTrashBadge();
+        }
+
+        function findBestLocalRescueBackup(uid) {
+            const candidates = [];
+            const keysToTry = new Set([`qpon_safe_backup_${uid}`, `qpon_cache_${uid}`]);
+            try {
+                for (let i = 0; i < localStorage.length; i++) {
+                    const k = localStorage.key(i);
+                    if (k && (k.startsWith('qpon_safe_backup_') || k.startsWith('qpon_cache_'))) keysToTry.add(k);
+                }
+            } catch (_) {}
+
+            keysToTry.forEach(k => {
+                try {
+                    const raw = JSON.parse(localStorage.getItem(k) || 'null');
+                    if (raw && Array.isArray(raw.coupons) && raw.coupons.length > 0) {
+                        candidates.push({ key: k, priority: k.includes(uid) ? 2 : 1, count: raw.coupons.length, data: raw });
+                    }
+                } catch (_) {}
+            });
+            candidates.sort((a, b) => b.priority - a.priority || b.count - a.count);
+            return candidates[0] || null;
+        }
+
+        function refreshRescueBanner() {
+            const banner = document.getElementById('localRescueBanner');
+            if (!banner || !activeTargetUid || !itemsLoadedFromCloud) return;
+            if (coupons.length > 0) {
+                banner.classList.add('hidden');
+                return;
+            }
+            const found = findBestLocalRescueBackup(activeTargetUid);
+            if (found) {
+                document.getElementById('rescueCountText').innerText = found.count;
+                banner.classList.remove('hidden');
+            } else {
+                banner.classList.add('hidden');
+            }
         }
 
         // =========================================================================
@@ -1291,11 +1358,112 @@
             if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
         }
 
-        function openWalletForUid(targetUid, label) {
+        function cleanCouponObject(item) {
+            const idStr = String(item.id || Date.now());
+            const clean = JSON.parse(JSON.stringify({ ...item, id: idStr }));
+            // הגנה מפני חריגת 1MB למסמך יחיד בענן
+            if (typeof clean.image === 'string' && clean.image.length > 680000) {
+                clean.image = null;
+            }
+            return clean;
+        }
+
+        function persistLocalSafeBackup(uid) {
+            if (!uid || coupons.length === 0) return;
+            try {
+                localStorage.setItem(`qpon_safe_backup_${uid}`, JSON.stringify({
+                    savedAt: new Date().toISOString(),
+                    coupons,
+                    trash,
+                    settings: userSettings
+                }));
+            } catch (_) {}
+        }
+
+        async function migrateLegacyArraysToSubcollections(uid, legacyCoupons, legacyTrash) {
+            if (migrationInFlight) return;
+            migrationInFlight = true;
+            try {
+                const itemsCol = collection(db, "wallets", uid, "items");
+                const trashCol = collection(db, "wallets", uid, "trash");
+                const [existingItemsSnap, existingTrashSnap] = await Promise.all([getDocs(itemsCol), getDocs(trashCol)]);
+                const existingItemIds = new Set(existingItemsSnap.docs.map(d => d.id));
+                const existingTrashIds = new Set(existingTrashSnap.docs.map(d => d.id));
+
+                const toWriteItems = (Array.isArray(legacyCoupons) ? legacyCoupons : [])
+                    .map(cleanCouponObject)
+                    .filter(it => !existingItemIds.has(String(it.id)));
+                const toWriteTrash = (Array.isArray(legacyTrash) ? legacyTrash : [])
+                    .map(cleanCouponObject)
+                    .filter(it => !existingTrashIds.has(String(it.id)));
+
+                for (let i = 0; i < toWriteItems.length; i += 20) {
+                    const batch = writeBatch(db);
+                    toWriteItems.slice(i, i + 20).forEach(it => batch.set(doc(db, "wallets", uid, "items", String(it.id)), it, { merge: true }));
+                    await batch.commit();
+                }
+                for (let i = 0; i < toWriteTrash.length; i += 20) {
+                    const batch = writeBatch(db);
+                    toWriteTrash.slice(i, i + 20).forEach(it => batch.set(doc(db, "wallets", uid, "trash", String(it.id)), it, { merge: true }));
+                    await batch.commit();
+                }
+
+                // אימות שהמסמכים אכן נשמרו בענן לפני סימון המיגרציה
+                const verifySnap = await getDocs(itemsCol);
+                if (verifySnap.size >= (legacyCoupons?.length || 0)) {
+                    await setDoc(doc(db, "wallets", uid), {
+                        migratedToSubcollections: true,
+                        itemCount: verifySnap.size,
+                        lastUpdated: new Date().toISOString()
+                    }, { merge: true });
+                }
+            } catch (err) {
+                console.error("Migration error:", err);
+            } finally {
+                migrationInFlight = false;
+            }
+        }
+
+        function startSubcollectionListeners(targetUid) {
+            if (unsubscribeItems) { unsubscribeItems(); unsubscribeItems = null; }
+            if (unsubscribeTrash) { unsubscribeTrash(); unsubscribeTrash = null; }
+
+            unsubscribeItems = onSnapshot(collection(db, "wallets", targetUid, "items"), (snap) => {
+                itemsLoadedFromCloud = true;
+                coupons = snap.docs.map(d => {
+                    const data = d.data() || {};
+                    return { ...data, id: data.id !== undefined ? data.id : d.id };
+                });
+                if (!snap.metadata.fromCache) {
+                    lastConfirmedCloudCount = coupons.length;
+                    setSyncBadge('ok', 'מסונכרן לענן');
+                }
+                persistLocalSafeBackup(targetUid);
+                refreshRescueBanner();
+                renderCoupons();
+                updateTotal();
+                checkExpirations();
+            }, (err) => {
+                setSyncBadge('err', 'שגיאת הרשאת ענן');
+                showToast("⚠️ שגיאת קריאת הטבות: ודא שפרסמת את firestore.rules המעודכן (" + err.message + ")");
+            });
+
+            unsubscribeTrash = onSnapshot(collection(db, "wallets", targetUid, "trash"), (snap) => {
+                trash = snap.docs.map(d => {
+                    const data = d.data() || {};
+                    return { ...data, id: data.id !== undefined ? data.id : d.id };
+                }).sort((a, b) => String(b.deletedAt || "").localeCompare(String(a.deletedAt || "")));
+                updateTrashBadge();
+                if (!document.getElementById('trashModal')?.classList.contains('hidden')) renderTrashModalList();
+            }, () => {});
+        }
+
+        async function openWalletForUid(targetUid, label) {
             if (!user) return;
-            if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+            stopAllCloudListeners();
             activeTargetUid = targetUid;
             cloudLoaded = false;
+            itemsLoadedFromCloud = false;
             lastConfirmedCloudCount = 0;
             exitSelectionMode();
 
@@ -1303,88 +1471,188 @@
             if (hint) hint.innerText = targetUid === user.uid ? "הארנק האישי שלי" : `עורך עבור: ${label}`;
 
             document.getElementById('dataLoader').classList.remove('hidden');
+            setSyncBadge('saving', 'טוען מהענן...');
             const docRef = doc(db, "wallets", targetUid);
 
-            unsubscribe = onSnapshot(docRef, (docSnap) => {
-                document.getElementById('dataLoader').classList.add('hidden');
-
-                if (docSnap.exists()) {
-                    cloudLoaded = true;
-                    const data = docSnap.data();
-                    if (!isAdmin && targetUid === user.uid && (!data.isApproved || data.isBlocked)) {
-                        document.getElementById('pendingUserEmail').innerText = user.email;
-                        document.getElementById('approvalTitle').innerText = data.isBlocked ? "הגישה לחשבון נחסמה" : "ממתין לאישור מנהל";
-                        document.getElementById('approvalIcon').className = data.isBlocked ? "fas fa-ban text-red-400" : "fas fa-user-clock";
-                        document.getElementById('approvalOverlay').classList.remove('hidden');
-                        coupons = []; trash = [];
-                        renderCoupons(); updateTotal();
-                        return;
-                    }
-                    document.getElementById('approvalOverlay').classList.add('hidden');
-                    coupons = Array.isArray(data.coupons) ? data.coupons : [];
-                    trash = Array.isArray(data.trash) ? data.trash : [];
-                    if (!docSnap.metadata.fromCache) {
-                        lastConfirmedCloudCount = coupons.length;
-                    }
-                    if (data.settings) applySettingsToUI(data.settings);
-                    // שמירת עותק הצלה מקומי רק כשיש נתונים תקינים (לעולם לא דורס עותק הצלה בריק)
-                    if (coupons.length > 0) {
-                        try { localStorage.setItem(`qpon_safe_backup_${targetUid}`, JSON.stringify({ savedAt: new Date().toISOString(), coupons, trash, settings: userSettings })); } catch (_) {}
-                    }
-                    renderCoupons(); updateTotal(); updateTrashBadge();
-                    checkExpirations();
-                } else {
-                    // הגנה קריטית: לעולם לא יוצרים ארנק ריק בענן אם התשובה הגיעה ממטמון אופליין!
-                    if (docSnap.metadata.fromCache) return;
-                    cloudLoaded = true;
-                    lastConfirmedCloudCount = 0;
-                    const initialDoc = {
+            // בדיקה יזומה מול השרת לפני יצירת פרופיל חדש (לעולם לא יוצר ולא דורס coupons!)
+            try {
+                const preSnap = await getDoc(docRef);
+                if (!preSnap.exists() && targetUid === user.uid) {
+                    await setDoc(docRef, {
                         ownerUid: user.uid,
                         ownerEmail: user.email || "",
                         ownerName: user.displayName || "",
                         ownerPhoto: user.photoURL || "",
                         isApproved: isAdmin ? true : false,
                         isBlocked: false,
-                        coupons: [],
-                        trash: [],
+                        migratedToSubcollections: true,
                         settings: userSettings,
                         lastUpdated: new Date().toISOString()
-                    };
-                    setDoc(docRef, initialDoc, { merge: true }).catch(err => showToast("⚠️ שגיאת יצירת ארנק: " + err.message));
+                    }, { merge: true });
                 }
+            } catch (err) {
+                console.warn("Profile init check:", err);
+            }
+
+            unsubscribeProfile = onSnapshot(docRef, (docSnap) => {
+                document.getElementById('dataLoader').classList.add('hidden');
+                if (!docSnap.exists()) return;
+
+                cloudLoaded = true;
+                const data = docSnap.data() || {};
+                if (!isAdmin && targetUid === user.uid && (!data.isApproved || data.isBlocked)) {
+                    stopAllCloudListeners();
+                    document.getElementById('pendingUserEmail').innerText = user.email;
+                    document.getElementById('approvalTitle').innerText = data.isBlocked ? "הגישה לחשבון נחסמה" : "ממתין לאישור מנהל";
+                    document.getElementById('approvalIcon').className = data.isBlocked ? "fas fa-ban text-red-400" : "fas fa-user-clock";
+                    document.getElementById('approvalOverlay').classList.remove('hidden');
+                    coupons = []; trash = [];
+                    renderCoupons(); updateTotal();
+                    return;
+                }
+
+                document.getElementById('approvalOverlay').classList.add('hidden');
+                if (data.settings) applySettingsToUI(data.settings);
+
+                // אם נשארו נתונים מהמבנה הישן — מעביר אותם אוטומטית לתת-אוספים מבודדים בלי למחוק כלום
+                const hasLegacy = (Array.isArray(data.coupons) && data.coupons.length > 0) || (Array.isArray(data.trash) && data.trash.length > 0);
+                if (hasLegacy && !data.migratedToSubcollections) {
+                    migrateLegacyArraysToSubcollections(targetUid, data.coupons || [], data.trash || []);
+                }
+
+                if (!unsubscribeItems) startSubcollectionListeners(targetUid);
             }, (error) => {
                 document.getElementById('dataLoader').classList.add('hidden');
+                setSyncBadge('err', 'שגיאת חיבור');
                 showToast("⚠️ שגיאת סנכרון: " + error.message);
             });
         }
 
-        async function saveToFirestore({ allowEmpty = false } = {}) {
+        // שמירת הגדרות בלבד — לעולם לא נוגעת בהטבות!
+        async function saveSettingsOnlyToCloud() {
             if (!user || !activeTargetUid || !cloudLoaded) return false;
-            // שכבת הגנת Anti-Wipe: חוסמת כל שמירה ריקה מקרית שלא אושרה במפורש ממחיקה יזומה
-            if (coupons.length === 0 && lastConfirmedCloudCount > 0 && !allowEmpty) {
-                console.error("Anti-Wipe guard blocked unexpected empty coupons write.");
-                showToast("🛡️ הגנת מידע: נחסמה מחיקה לא צפויה של הנתונים!");
+            try {
+                setSyncBadge('saving', 'שומר הגדרות...');
+                const payload = { settings: userSettings, lastUpdated: new Date().toISOString() };
+                if (activeTargetUid === user.uid) {
+                    payload.ownerUid = user.uid;
+                    payload.ownerEmail = user.email || "";
+                    payload.ownerName = user.displayName || "";
+                    payload.ownerPhoto = user.photoURL || "";
+                }
+                await setDoc(doc(db, "wallets", activeTargetUid), payload, { merge: true });
+                setSyncBadge('ok', 'מסונכרן לענן');
+                return true;
+            } catch (err) {
+                setSyncBadge('err', 'שגיאת שמירה');
+                showToast("⚠️ שמירת ההגדרות נכשלה: " + err.message);
                 return false;
             }
-            const payload = {
-                coupons,
-                trash,
-                settings: userSettings,
-                lastUpdated: new Date().toISOString()
-            };
-            if (activeTargetUid === user.uid) {
-                payload.ownerUid = user.uid;
-                payload.ownerEmail = user.email || "";
-                payload.ownerName = user.displayName || "";
-                payload.ownerPhoto = user.photoURL || "";
-            }
-            await setDoc(doc(db, "wallets", activeTargetUid), payload, { merge: true });
-            lastConfirmedCloudCount = coupons.length;
-            if (coupons.length > 0) {
-                try { localStorage.setItem(`qpon_safe_backup_${activeTargetUid}`, JSON.stringify({ savedAt: new Date().toISOString(), coupons, trash, settings: userSettings })); } catch (_) {}
-            }
-            return true;
         }
+
+        // שמירת הטבה בודדת כמסמך נפרד — אי אפשר לפגוע בשום הטבה אחרת!
+        async function saveSingleCouponToCloud(coupon) {
+            if (!user || !activeTargetUid || !cloudLoaded || !coupon) return false;
+            try {
+                setSyncBadge('saving', 'שומר בענן...');
+                const clean = cleanCouponObject(coupon);
+                await setDoc(doc(db, "wallets", activeTargetUid, "items", String(clean.id)), clean, { merge: true });
+                setDoc(doc(db, "wallets", activeTargetUid), { itemCount: coupons.length, lastUpdated: new Date().toISOString() }, { merge: true }).catch(() => {});
+                persistLocalSafeBackup(activeTargetUid);
+                setSyncBadge('ok', 'מסונכרן לענן');
+                return true;
+            } catch (err) {
+                setSyncBadge('err', 'שגיאת שמירה');
+                showToast("⚠️ שמירת ההטבה בענן נכשלה: " + err.message);
+                return false;
+            }
+        }
+
+        async function restoreCouponsBatchToCloud(list) {
+            if (!user || !activeTargetUid || !cloudLoaded || !Array.isArray(list) || !list.length) return false;
+            try {
+                setSyncBadge('saving', 'שומר הטבות בענן...');
+                for (let i = 0; i < list.length; i += 20) {
+                    const batch = writeBatch(db);
+                    list.slice(i, i + 20).forEach(it => {
+                        const clean = cleanCouponObject(it);
+                        delete clean.deletedAt;
+                        batch.set(doc(db, "wallets", activeTargetUid, "items", String(clean.id)), clean, { merge: true });
+                    });
+                    await batch.commit();
+                }
+                setDoc(doc(db, "wallets", activeTargetUid), { itemCount: Math.max(coupons.length, list.length), lastUpdated: new Date().toISOString() }, { merge: true }).catch(() => {});
+                setSyncBadge('ok', 'מסונכרן לענן');
+                return true;
+            } catch (err) {
+                setSyncBadge('err', 'שגיאת שמירה');
+                showToast("⚠️ השמירה בענן נכשלה: " + err.message);
+                return false;
+            }
+        }
+
+        async function moveCouponsToTrashInCloud(itemsToTrash) {
+            if (!user || !activeTargetUid || !cloudLoaded || !itemsToTrash?.length) return false;
+            try {
+                setSyncBadge('saving', 'מעביר לסל...');
+                const nowStr = new Date().toLocaleString('he-IL');
+                for (let i = 0; i < itemsToTrash.length; i += 15) {
+                    const batch = writeBatch(db);
+                    itemsToTrash.slice(i, i + 15).forEach(it => {
+                        const clean = cleanCouponObject({ ...it, deletedAt: nowStr });
+                        const idStr = String(clean.id);
+                        batch.set(doc(db, "wallets", activeTargetUid, "trash", idStr), clean, { merge: true });
+                        batch.delete(doc(db, "wallets", activeTargetUid, "items", idStr));
+                    });
+                    await batch.commit();
+                }
+                setDoc(doc(db, "wallets", activeTargetUid), { itemCount: coupons.length, lastUpdated: new Date().toISOString() }, { merge: true }).catch(() => {});
+                setSyncBadge('ok', 'מסונכרן לענן');
+                return true;
+            } catch (err) {
+                setSyncBadge('err', 'שגיאת מחיקה');
+                showToast("⚠️ העברה לסל המחזור נכשלה: " + err.message);
+                return false;
+            }
+        }
+
+        async function restoreItemsFromTrashInCloud(itemsToRestore) {
+            if (!user || !activeTargetUid || !cloudLoaded || !itemsToRestore?.length) return false;
+            try {
+                setSyncBadge('saving', 'משחזר...');
+                for (let i = 0; i < itemsToRestore.length; i += 15) {
+                    const batch = writeBatch(db);
+                    itemsToRestore.slice(i, i + 15).forEach(it => {
+                        const clean = cleanCouponObject(it);
+                        delete clean.deletedAt;
+                        const idStr = String(clean.id);
+                        batch.set(doc(db, "wallets", activeTargetUid, "items", idStr), clean, { merge: true });
+                        batch.delete(doc(db, "wallets", activeTargetUid, "trash", idStr));
+                    });
+                    await batch.commit();
+                }
+                setSyncBadge('ok', 'מסונכרן לענן');
+                return true;
+            } catch (err) {
+                setSyncBadge('err', 'שגיאת שחזור');
+                showToast("⚠️ השחזור נכשל: " + err.message);
+                return false;
+            }
+        }
+
+        window.restoreFromLocalRescueBackup = async () => {
+            document.getElementById('dataMenu')?.classList.add('hidden');
+            if (!activeTargetUid) return showToast("יש להתחבר תחילה");
+            const found = findBestLocalRescueBackup(activeTargetUid);
+            if (!found) return showToast("לא נמצא גיבוי מקומי שמור בדפדפן זה — ניתן לייבא קובץ JSON/TXT.");
+            const toRestore = found.data.coupons.filter(it => !coupons.some(ex => String(ex.id) === String(it.id)));
+            if (!toRestore.length) return showToast("כל ההטבות מהגיבוי המקומי כבר נמצאות בענן ✓");
+            const ok = await restoreCouponsBatchToCloud(toRestore);
+            if (ok) {
+                document.getElementById('localRescueBanner')?.classList.add('hidden');
+                showToast(`🛟 שוחזרו בהצלחה ${toRestore.length} הטבות מהמטמון המקומי אל הענן!`);
+            }
+        };
 
         // --- Admin User Management & Approval ---
         window.switchToOwnWallet = () => {
@@ -1408,7 +1676,7 @@
                 }
                 listEl.innerHTML = users.map(u => {
                     const isMe = u.uid === user.uid;
-                    const count = Array.isArray(u.coupons) ? u.coupons.length : 0;
+                    const count = typeof u.itemCount === 'number' ? u.itemCount : (Array.isArray(u.coupons) ? u.coupons.length : 0);
                     const statusBadge = u.isBlocked
                         ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 font-bold">חסום</span>`
                         : u.isApproved
@@ -1498,18 +1766,14 @@
         window.deleteSelectedCoupons = async () => {
             if (!selectedIds.size) return;
             if (selectedIds.size > 1 && !confirm(`להעביר ${selectedIds.size} הטבות נבחרות לסל המחזור?`)) return;
-            const backupC = JSON.parse(JSON.stringify(coupons));
-            const backupT = JSON.parse(JSON.stringify(trash));
-            const toDelete = coupons.filter(c => selectedIds.has(String(c.id)));
-            coupons = coupons.filter(c => !selectedIds.has(String(c.id)));
-            toDelete.forEach(item => trash.unshift({ ...item, deletedAt: new Date().toLocaleString('he-IL') }));
-            if (trash.length > 60) trash.length = 60;
+            const toDelete = JSON.parse(JSON.stringify(coupons.filter(c => selectedIds.has(String(c.id)))));
             exitSelectionMode();
-            updateTotal(); updateTrashBadge();
-            await saveToFirestore({ allowEmpty: true });
-            showUndoToast(`נמחקו ${toDelete.length} הטבות לסל המחזור`, async () => {
-                coupons = backupC; trash = backupT; await saveToFirestore({ allowEmpty: true });
-            });
+            const ok = await moveCouponsToTrashInCloud(toDelete);
+            if (ok) {
+                showUndoToast(`נמחקו ${toDelete.length} הטבות לסל המחזור`, async () => {
+                    await restoreItemsFromTrashInCloud(toDelete);
+                });
+            }
         };
 
         // --- AI Engine (Gemini + Live Google Search + Vision OCR) ---
@@ -1532,8 +1796,8 @@
                 groq: document.getElementById('aiKeyGroq').value.trim(),
                 openrouter: document.getElementById('aiKeyOpenRouter').value.trim()
             };
-            await saveToFirestore();
-            showToast("✅ הגדרות ומפתחות AI נשמרו וסונכרנו לענן!");
+            const ok = await saveSettingsOnlyToCloud();
+            if (ok) showToast("✅ הגדרות ומפתחות AI נשמרו וסונכרנו לענן!");
         };
 
         async function runAI(systemPrompt, userPrompt, { imageBase64 = null, useWebSearch = false } = {}) {
@@ -1782,9 +2046,9 @@
                         if (ocr.exp && /^\d{4}-\d{2}-\d{2}$/.test(ocr.exp) && (!coupons[idx].exp || coupons[idx].exp === '2030-01-01')) {
                             coupons[idx].exp = ocr.exp;
                         }
+                        await saveSingleCouponToCloud(coupons[idx]);
                         updatedCount++;
                     }
-                    await saveToFirestore();
                     renderCoupons(); updateTotal();
                 } catch (err) {
                     subStatus.innerText = `⚠️ דילג על ${c.store}: ${err.message}`;
@@ -1809,10 +2073,15 @@
                     img.src = e.target.result;
                     img.onload = () => {
                         const canvas = document.createElement('canvas');
-                        const scale = Math.min(1, 1000 / img.width);
+                        const scale = Math.min(1, 850 / img.width);
                         canvas.width = img.width * scale; canvas.height = img.height * scale;
                         canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-                        currentImageBase64 = canvas.toDataURL('image/jpeg', 0.85);
+                        let q = 0.82;
+                        currentImageBase64 = canvas.toDataURL('image/jpeg', q);
+                        while (currentImageBase64.length > 360000 && q > 0.35) {
+                            q -= 0.1;
+                            currentImageBase64 = canvas.toDataURL('image/jpeg', q);
+                        }
                         window.currentImageBase64 = currentImageBase64;
                         document.getElementById('imagePreview').innerHTML = `<img src="${currentImageBase64}" class="w-full h-full object-contain">`;
                         document.getElementById('imagePreviewContainer').classList.remove('hidden');
@@ -1912,7 +2181,7 @@
             if (res.ocr?.cvv && !coupons[idx].cvv) coupons[idx].cvv = res.ocr.cvv;
             if (res.ocr?.code && !coupons[idx].code) coupons[idx].code = res.ocr.code;
             if (res.ocr?.pin && !coupons[idx].pin) coupons[idx].pin = res.ocr.pin;
-            await saveToFirestore();
+            await saveSingleCouponToCloud(coupons[idx]);
             updateStoreModalUI();
             renderCoupons();
             showToast(`✅ עודכנו ${res.stores.length} רשתות מאומתות ונשמר בענן!`);
@@ -1953,7 +2222,7 @@
             const existing = coupons[idx].stores || [];
             if (!existing.some(s => normalizeText(s) === normalizeText(storeName))) {
                 coupons[idx].stores = [storeName, ...existing];
-                await saveToFirestore();
+                await saveSingleCouponToCloud(coupons[idx]);
                 renderCoupons();
             }
             if (btnEl) {
@@ -2226,10 +2495,10 @@
                     });
 
                     if (added.length || importedSettings) {
-                        coupons = [...coupons, ...added];
-                        await saveToFirestore();
+                        if (importedSettings) await saveSettingsOnlyToCloud();
+                        if (added.length) await restoreCouponsBatchToCloud(added);
                         showUndoToast(`שוחזרו ${added.length} הטבות${importedSettings ? ' + הגדרות ומפתחות API' : ''}`, async () => {
-                            coupons = backup; await saveToFirestore();
+                            if (added.length) await moveCouponsToTrashInCloud(added);
                         });
                     } else showToast("לא נמצאו נתונים חדשים לייבוא");
                 } catch { showToast("❌ שגיאה בקריאת הקובץ"); }
@@ -2244,23 +2513,37 @@
             if (trash.length > 0) { b.innerText = trash.length; b.classList.remove('hidden'); }
             else b.classList.add('hidden');
         }
-        window.openTrashModal = () => {
+        function renderTrashModalList() {
             const el = document.getElementById('trashListContent');
+            if (!el) return;
             el.innerHTML = trash.length ? trash.map((t, i) => `
                 <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
                     <div class="min-w-0 break-words"><p class="font-bold text-sm dark:text-white break-words">${esc(t.store)} (₪${t.value})</p><p class="text-[11px] text-gray-500">נמחק: ${esc(t.deletedAt || '')}</p></div>
                     <button onclick="restoreFromTrash(${i})" class="px-3 py-1.5 rounded-lg flex-shrink-0 bg-green-600 text-white text-xs font-bold">שחזר</button>
                 </div>`).join('') : `<p class="text-center text-xs text-gray-400 py-8">סל המחזור ריק</p>`;
+        }
+        window.openTrashModal = () => {
+            renderTrashModalList();
             openModal('trashModal');
         };
         window.restoreFromTrash = async (idx) => {
-            const [item] = trash.splice(idx, 1); if (!item) return;
-            delete item.deletedAt; coupons.unshift(item);
-            await saveToFirestore(); openTrashModal(); showToast("♻️ שוחזר לארנק!");
+            const item = trash[idx]; if (!item) return;
+            const ok = await restoreItemsFromTrashInCloud([item]);
+            if (ok) showToast("♻️ שוחזר לארנק!");
         };
         window.emptyTrash = async () => {
             if (!trash.length || !confirm("לרוקן את סל המחזור לצמיתות?")) return;
-            trash = []; await saveToFirestore(); openTrashModal(); showToast("סל המחזור רוקן");
+            try {
+                const toPurge = [...trash];
+                for (let i = 0; i < toPurge.length; i += 20) {
+                    const batch = writeBatch(db);
+                    toPurge.slice(i, i + 20).forEach(it => batch.delete(doc(db, "wallets", activeTargetUid, "trash", String(it.id))));
+                    await batch.commit();
+                }
+                showToast("סל המחזור רוקן");
+            } catch (err) {
+                showToast("⚠️ שגיאה בריקון הסל: " + err.message);
+            }
         };
 
         window.handleGoogleLogin = async () => {
@@ -2287,14 +2570,14 @@
         window.toggleTheme = async () => {
             const nextTheme = document.body.classList.contains('dark') ? 'light' : 'dark';
             applySettingsToUI({ ...userSettings, theme: nextTheme });
-            await saveToFirestore();
+            await saveSettingsOnlyToCloud();
         };
 
         window.changeSort = async (val) => {
             currentSort = val || 'smart';
             userSettings.sortBy = currentSort;
             renderCoupons();
-            await saveToFirestore();
+            await saveSettingsOnlyToCloud();
         };
 
         window.toggleHideExpired = async () => {
@@ -2302,7 +2585,7 @@
             userSettings.hideExpired = hideExpired;
             updateHideExpiredBtnUI();
             renderCoupons();
-            await saveToFirestore();
+            await saveSettingsOnlyToCloud();
         };
 
         window.onSearchInput = (val) => {
@@ -2377,11 +2660,15 @@
                 if (!Number.isFinite(spent) || spent < 0) return showToast("נא להזין מספר תקין");
                 nextVal = Math.max(0, Math.round(nextVal - spent));
             }
-            const backup = JSON.parse(JSON.stringify(coupons));
+            const prevItem = JSON.parse(JSON.stringify(c));
             coupons[idx].value = nextVal;
             renderCoupons(); updateTotal();
-            await saveToFirestore();
-            showUndoToast(`יתרת ${c.store} עודכנה ל-₪${nextVal}`, async () => { coupons = backup; await saveToFirestore(); });
+            const ok = await saveSingleCouponToCloud(coupons[idx]);
+            if (ok) {
+                showUndoToast(`יתרת ${c.store} עודכנה ל-₪${nextVal}`, async () => {
+                    await saveSingleCouponToCloud(prevItem);
+                });
+            }
         };
 
         function resetForm() {
@@ -2426,31 +2713,47 @@
                 stores: customStores || [store],
                 image: currentImageBase64
             };
+            let savedItem = null;
+            let prevItem = null;
             if (editId) {
                 const idx = coupons.findIndex(c => String(c.id) === String(editId));
                 if (idx > -1) {
+                    prevItem = JSON.parse(JSON.stringify(coupons[idx]));
                     if (!customStores && coupons[idx].stores) data.stores = coupons[idx].stores;
-                    coupons[idx] = { ...coupons[idx], ...data };
+                    savedItem = { ...coupons[idx], ...data };
+                    coupons[idx] = savedItem;
                 }
-            } else coupons.push({ id: Date.now(), createdAt: new Date().toISOString(), isPinned: false, ...data });
-            renderCoupons(); updateTotal(); closeModal('addModal');
-            await saveToFirestore();
-            showUndoToast(editId ? "ההטבה עודכנה" : "ההטבה נוספה", async () => { coupons = backup; await saveToFirestore(); });
+            } else {
+                savedItem = { id: String(Date.now()), createdAt: new Date().toISOString(), isPinned: false, ...data };
+                coupons.push(savedItem);
+            }
+            closeModal('addModal');
+            const ok = await saveSingleCouponToCloud(savedItem);
+            if (ok) {
+                showUndoToast(editId ? "ההטבה עודכנה" : "ההטבה נוספה", async () => {
+                    if (prevItem) await saveSingleCouponToCloud(prevItem);
+                    else if (savedItem) await moveCouponsToTrashInCloud([savedItem]);
+                });
+            }
         };
 
         window.deleteCoupon = async (id) => {
             const idx = coupons.findIndex(c => String(c.id) === String(id)); if (idx === -1) return;
-            const backupC = JSON.parse(JSON.stringify(coupons)), backupT = JSON.parse(JSON.stringify(trash));
-            const [removed] = coupons.splice(idx, 1);
-            trash.unshift({ ...removed, deletedAt: new Date().toLocaleString('he-IL') });
-            renderCoupons(); updateTotal(); updateTrashBadge();
-            await saveToFirestore({ allowEmpty: true });
-            showUndoToast("הועבר לסל המחזור", async () => { coupons = backupC; trash = backupT; await saveToFirestore({ allowEmpty: true }); });
+            const removed = JSON.parse(JSON.stringify(coupons[idx]));
+            const ok = await moveCouponsToTrashInCloud([removed]);
+            if (ok) {
+                showUndoToast("הועבר לסל המחזור", async () => {
+                    await restoreItemsFromTrashInCloud([removed]);
+                });
+            }
         };
 
         window.togglePin = async (id) => {
             const idx = coupons.findIndex(c => String(c.id) === String(id));
-            if (idx > -1) { coupons[idx].isPinned = !coupons[idx].isPinned; await saveToFirestore(); }
+            if (idx > -1) {
+                coupons[idx].isPinned = !coupons[idx].isPinned;
+                await saveSingleCouponToCloud(coupons[idx]);
+            }
         };
         window.copyCode = (val, msg = "הועתק בהצלחה!") => { navigator.clipboard.writeText(val).then(() => showToast(msg)); };
         window.openStoresModal = (id) => {
@@ -2476,15 +2779,15 @@
         window.addNewStore = async () => {
             const inp = document.getElementById('newStoreInput'), val = inp.value.trim(); if (!val) return;
             const idx = coupons.findIndex(c => String(c.id) === String(currentStoreEditId));
-            if (idx > -1) { coupons[idx].stores = [val, ...(coupons[idx].stores || [])]; await saveToFirestore(); inp.value = ''; updateStoreModalUI(); }
+            if (idx > -1) { coupons[idx].stores = [val, ...(coupons[idx].stores || [])]; await saveSingleCouponToCloud(coupons[idx]); inp.value = ''; updateStoreModalUI(); }
         };
         window.removeStore = async (sIdx) => {
             const idx = coupons.findIndex(c => String(c.id) === String(currentStoreEditId));
-            if (idx > -1 && coupons[idx].stores) { coupons[idx].stores.splice(sIdx, 1); await saveToFirestore(); updateStoreModalUI(); }
+            if (idx > -1 && coupons[idx].stores) { coupons[idx].stores.splice(sIdx, 1); await saveSingleCouponToCloud(coupons[idx]); updateStoreModalUI(); }
         };
         window.updateStoreName = async (sIdx, val) => {
             const idx = coupons.findIndex(c => String(c.id) === String(currentStoreEditId));
-            if (idx > -1 && coupons[idx].stores) { coupons[idx].stores[sIdx] = val; await saveToFirestore(); }
+            if (idx > -1 && coupons[idx].stores) { coupons[idx].stores[sIdx] = val; await saveSingleCouponToCloud(coupons[idx]); }
         };
         window.filterStoreList = () => {
             const q = document.getElementById('modalSearch').value.trim();
