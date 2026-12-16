@@ -1,0 +1,75 @@
+:root{--qpon-edit:#ffab55;--qpon-ink:#102039}
+.qpon-control{display:inline-flex;align-items:center;justify-content:center;gap:.35rem;padding:.45rem .7rem;border:1px solid #8293ad99;border-radius:.65rem;min-height:36px;font-weight:700;font-size:.82rem;line-height:1.25;text-align:center;background:#2c3b55;color:#f8fafc}
+.qpon-control:hover:not(:disabled),.qpon-control[aria-pressed=true]{background:#405778;color:white}
+.qpon-control:focus-visible,.qpon-target:focus-visible,.qpon-dialog input:focus-visible,.qpon-dialog textarea:focus-visible,.qpon-dialog select:focus-visible{outline:3px solid #8ddcff;outline-offset:3px}
+.qpon-control:disabled{opacity:.46;cursor:not-allowed}
+.qpon-orange,.qpon-orange:hover:not(:disabled){background:var(--qpon-edit);border-color:var(--qpon-edit);color:#251709}
+#personalLiveBar{background:#322314;color:#fff3df;border-bottom:2px solid var(--qpon-edit)}
+body.qpon-personal-live #walletHeader{position:relative;top:auto}
+body.qpon-personal-live #adminScopeBar{position:relative;top:auto}
+body.qpon-personal-live [data-personal-target]{outline:2px dashed var(--qpon-edit);outline-offset:2px;cursor:pointer;touch-action:manipulation}
+body.qpon-personal-live [data-live-voucher],body.qpon-personal-live #walletHeader{outline-offset:-3px}
+body.qpon-personal-live [data-personal-target]:is(:hover,:focus-visible){outline:3px dashed #ff8f32;outline-offset:2px}
+.qpon-dialog{box-sizing:border-box;width:min(1100px,calc(100% - 28px));max-height:calc(100dvh - 26px);margin:auto;padding:0;border-radius:22px;border:1px solid #506279;background:#101d31;color:#eef4ff;overscroll-behavior:contain;z-index:100;box-shadow:0 14px 65px #0008}
+.qpon-dialog::backdrop{background:#070e19cf}
+.qpon-editor-header,.qpon-editor-footer{padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.qpon-editor-header{border-bottom:1px solid #41536b}
+.qpon-editor-header h2,.qpon-private-form h2{margin:0;font-size:1.2rem;font-weight:900}
+.qpon-editor-header p,.qpon-editor-status,.qpon-inspector small,.qpon-private-form p,.qpon-inspector p{margin:5px 0 0;font-size:.77rem;color:#c0cde0;line-height:1.55}
+.qpon-editor-footer{border-top:1px solid #41536b;flex-wrap:wrap}
+.qpon-editor-shell{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,280px);gap:14px;padding:14px 20px}
+.qpon-preview-pane{min-width:0;display:grid;gap:12px;align-content:start}
+.qpon-tabs,.qpon-editor-actions,.qpon-demo-chips,.qpon-preview-balance,.qpon-preview-search,.qpon-preview-foot{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.qpon-tabs .qpon-control{font-size:.75rem;min-height:34px}
+.qpon-preview{box-sizing:border-box;border-radius:15px;min-width:0;min-height:295px;padding:15px;background:var(--preview-bg);color:#f4f7fc;display:flex;flex-direction:column;align-items:flex-start;gap:12px;border:1px solid #77879d80}
+.qpon-preview.is-light{color:#1b2638}
+.qpon-target{max-width:100%;min-width:0;overflow-wrap:anywhere;box-sizing:border-box;border:2px dashed var(--qpon-edit);border-radius:10px;background:transparent;color:inherit;font-size:.81rem;text-align:start;padding:5px 8px;white-space:pre-wrap;cursor:pointer;min-height:34px}
+.qpon-target:hover,.qpon-target[aria-pressed=true]{background:#ffab5526;box-shadow:0 0 0 2px #ffab554a}
+.qpon-preview-heading{display:flex;flex-wrap:wrap;align-items:center;gap:9px;width:100%}
+.qpon-preview-logo{padding:3px;width:48px;height:48px;flex:none}
+.qpon-preview-logo img{display:block;width:100%;height:100%;object-fit:contain;border-radius:5px}
+.qpon-preview-title{font-size:1.18rem;font-weight:850}
+.qpon-theme-target{margin-inline-start:auto}
+.qpon-preview-action{background:var(--preview-accent);color:#fff;font-weight:800;text-shadow:0 1px 3px #000}
+.qpon-preview-action.secondary{background:var(--preview-secondary)}
+.qpon-preview-search,.qpon-preview-foot{width:100%;gap:8px}
+.qpon-preview-search button:first-child,.qpon-preview-foot button:first-child{flex:1 1 190px}
+.qpon-demo-chips .qpon-target{border-radius:999px;padding-inline:9px}
+.qpon-demo-cards{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.qpon-demo-cards.one{grid-template-columns:1fr}
+.qpon-demo-card{display:grid;background:var(--preview-card);min-height:72px;padding:10px;font-weight:800;align-content:center;gap:4px}
+.qpon-demo-cards.compact .qpon-demo-card{min-height:46px;padding:6px}
+.qpon-demo-card small{font-weight:500}
+.qpon-preview-login{width:min(100%,410px);margin:auto;display:grid;gap:12px;justify-items:center;padding:16px;border-radius:16px;background:var(--preview-card);text-align:center}
+.qpon-preview-login .qpon-target{text-align:center}
+.qpon-preview-login .qpon-preview-logo{width:72px;height:72px}
+.qpon-preview-login-btn{background:white;color:var(--qpon-ink);font-weight:900;min-width:160px}
+.qpon-preview-mark{font-size:2rem;color:var(--qpon-edit)}
+.qpon-preview-legal{line-height:1.55;text-align:start!important}
+.qpon-inspector{box-sizing:border-box;background:#192941;border:1px solid #4b617d;border-radius:14px;padding:14px;display:flex;flex-direction:column;align-items:stretch;gap:13px;min-width:0}
+.qpon-inspector h3{font-size:1rem;font-weight:900;margin:0}
+.qpon-field{display:grid;gap:5px;font-size:.79rem;font-weight:700;min-width:0}
+.qpon-edit-input,.qpon-edit-select{box-sizing:border-box;background:#0d1c31;color:#eef4ff;padding:9px;border-radius:9px;border:1px solid #647c9b;width:100%;min-width:0;accent-color:var(--qpon-edit)}
+.qpon-edit-input[type=color]{height:46px}
+.qpon-edit-input[type=checkbox],.qpon-field input[type=checkbox]{width:20px;height:20px;accent-color:var(--qpon-edit)}
+.qpon-private-dialog{width:min(455px,calc(100% - 26px))}
+.qpon-private-form{padding:18px;display:grid;gap:13px}
+.qpon-live-confirm{position:fixed;bottom:22px;inset-inline-start:18px;z-index:100;background:#174c35;color:#fff;padding:12px 15px;border-radius:10px}
+@media(max-width:740px){
+ .qpon-dialog{width:calc(100% - 14px);max-height:calc(100dvh - 12px);border-radius:14px}
+ .qpon-editor-shell{grid-template-columns:1fr;gap:10px;padding:10px}
+ .qpon-editor-header,.qpon-editor-footer{padding:10px;gap:8px}
+ .qpon-editor-header h2{font-size:1rem}
+ .qpon-preview{padding:10px;gap:9px;min-height:240px}
+ .qpon-preview-login{padding:12px}
+ .qpon-tabs,.qpon-demo-chips,.qpon-preview-balance,.qpon-preview-search,.qpon-preview-foot{gap:5px}
+ .qpon-tabs .qpon-control{padding:5px 7px;min-height:35px}
+ .qpon-target{padding:4px 6px;min-height:32px}
+ .qpon-preview .qpon-preview-title{font-size:1rem}
+ .qpon-theme-target{margin-inline-start:0}
+ .qpon-inspector{padding:10px}
+ .qpon-editor-footer{position:sticky;bottom:0;background:#101d31;z-index:1}
+}
+.qpon-admin-dialog::backdrop{background:#0a1322}
+.qpon-preview-login-btn:is(:hover,[aria-pressed=true]){background:#fff3e1;color:#102039}
+@media(max-width:740px){body.qpon-personal-live>footer{padding-inline-end:80px}}

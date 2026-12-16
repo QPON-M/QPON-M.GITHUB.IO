@@ -1,0 +1,90 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function googleUser() {
+      return request.auth != null && !('tenant' in request.auth.token.firebase)
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email_verified == true;
+    }
+    function owner(uid) { return googleUser() && request.auth.uid == uid; }
+    function validUid(uid) { return uid.matches('^[a-zA-Z0-9_-]{1,128}$'); }
+    function fields(d, names) { return d.keys().hasAll(names) && d.keys().hasOnly(names); }
+    function admin() {
+      let p = /databases/$(database)/documents/qponAdminsV1/$(request.auth.uid);
+      return googleUser() && exists(p) && fields(get(p).data, ['enabled']) && get(p).data.enabled == true;
+    }
+    function approved(uid) {
+      let access = /databases/$(database)/documents/qponAccessV1/$(uid);
+      let wallet = /databases/$(database)/documents/wallets/$(uid);
+      return exists(access) ? get(access).data.status == 'approved'
+        : (exists(wallet) && get(wallet).data.get('isBlocked', false) == true) ? false
+        : (admin() || (exists(wallet) && get(wallet).data.get('isApproved', false) == true));
+    }
+    // Only a Firebase project operator can grant or revoke an admin role.
+    match /qponAdminsV1/{uid} { allow get: if owner(uid); }
+    // Registration metadata is entirely separate from the wallet.
+    match /qponRegistrationsV1/{uid} {
+      allow get: if owner(uid) || admin();
+      allow list: if admin() && request.query.limit <= 50;
+      allow create, update: if owner(uid) && validUid(uid)
+        && fields(request.resource.data, ['email'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.email is string && request.resource.data.email.size() <= 320;
+    }
+    match /qponAccessV1/{uid} {
+      allow get: if owner(uid) || admin();
+      allow create, update: if admin() && validUid(uid) && request.auth.uid != uid
+        && fields(request.resource.data, ['status', 'updatedAt'])
+        && request.resource.data.status in ['approved', 'pending', 'blocked']
+        && request.resource.data.updatedAt == request.time;
+    }
+    match /wallets/{uid} {
+      // No role allows access to someone else's root, legacy arrays, settings, items or trash.
+      allow get: if owner(uid) && (resource == null || approved(uid));
+      allow create: if owner(uid) && approved(uid)
+        && request.resource.data.ownerUid == uid
+        && request.resource.data.isApproved == false && request.resource.data.isBlocked == false;
+      allow update: if owner(uid) && approved(uid)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isApproved', 'isBlocked'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerUid'])
+          || (!('ownerUid' in resource.data) && request.resource.data.ownerUid == uid));
+      match /items/{itemId} { allow read, write: if owner(uid) && approved(uid); }
+      match /trash/{itemId} { allow read, write: if owner(uid) && approved(uid); }
+    }
+    function bounded(d, k, n) { return d[k] is string && d[k].size() <= n; }
+    function color(d, k) { return d[k] is string && d[k].matches('^#[0-9a-f]{6}$'); }
+    function design(d) {
+      return fields(d, ['revision','updatedAt','texts','theme','layout','categories','logo'])
+        && d.revision is int && d.revision >= 1 && d.updatedAt == request.time
+        && fields(d.texts, ['appName','authSubtitle','googleLabel','approvalPending','approvalBlocked','searchPlaceholder','tipLine','balanceLabel','footerRights','legalTitle','legalBody','useButton','batchButton','legalButton','emptyWallet','addButton','hideExpired','showExpired'])
+        && bounded(d.texts,'appName',40) && d.texts.appName.size() > 0
+        && bounded(d.texts,'authSubtitle',120) && bounded(d.texts,'googleLabel',40)
+        && bounded(d.texts,'approvalPending',60) && bounded(d.texts,'approvalBlocked',60)
+        && bounded(d.texts,'searchPlaceholder',120) && bounded(d.texts,'tipLine',160)
+        && bounded(d.texts,'balanceLabel',60) && bounded(d.texts,'footerRights',200)
+        && bounded(d.texts,'legalTitle',80) && bounded(d.texts,'legalBody',1200)
+        && bounded(d.texts,'useButton',40) && bounded(d.texts,'batchButton',40)
+        && bounded(d.texts,'legalButton',40) && bounded(d.texts,'emptyWallet',120)
+        && bounded(d.texts,'addButton',40) && bounded(d.texts,'hideExpired',40) && bounded(d.texts,'showExpired',40)
+        && d.texts.googleLabel.size() > 0 && d.texts.approvalPending.size() > 0 && d.texts.approvalBlocked.size() > 0
+        && d.texts.addButton.size() > 0 && d.texts.legalButton.size() > 0 && d.texts.useButton.size() > 0
+        && d.texts.batchButton.size() > 0 && d.texts.hideExpired.size() > 0 && d.texts.showExpired.size() > 0
+        && fields(d.theme, ['accent','accent2','bgDark','bgLight','cardDark'])
+        && color(d.theme,'accent') && color(d.theme,'accent2') && color(d.theme,'bgDark')
+        && color(d.theme,'bgLight') && color(d.theme,'cardDark')
+        && fields(d.layout, ['singleColumn','compactCards','showAi','showBalance','showTip','showScrollDock','showNfc'])
+        && d.layout.singleColumn is bool && d.layout.compactCards is bool && d.layout.showAi is bool
+        && d.layout.showBalance is bool && d.layout.showTip is bool && d.layout.showScrollDock is bool && d.layout.showNfc is bool
+        && fields(d.categories, ['all','food','fashion','home','gifts','expiring','pinned','expired'])
+        && bounded(d.categories,'all',40) && bounded(d.categories,'food',40) && bounded(d.categories,'fashion',40)
+        && bounded(d.categories,'home',40) && bounded(d.categories,'gifts',40) && bounded(d.categories,'expiring',40)
+        && bounded(d.categories,'pinned',40) && bounded(d.categories,'expired',40)
+        && bounded(d,'logo',70000) && (d.logo == '' || d.logo.matches('^data:image/(png|webp);base64,[a-zA-Z0-9+/=]+$'));
+    }
+    match /qponPublicV1/design {
+      allow get: if true;
+      allow create: if admin() && design(request.resource.data) && request.resource.data.revision == 1;
+      allow update: if admin() && design(request.resource.data) && request.resource.data.revision == resource.data.revision + 1;
+    }
+  }
+}
