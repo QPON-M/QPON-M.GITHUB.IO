@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="qpon-release" content="4.2.2-local-object-1">
+    <meta name="qpon-release" content="4.2.3-wallet-recovery-1">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Qpon-M - הארנק החכם</title>
 
@@ -740,7 +740,7 @@
         import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
         import {
             initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager, memoryLocalCache,
-            doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, onSnapshot, collection, getDocs, query, orderBy, documentId, limit, startAfter, serverTimestamp, runTransaction
+            doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, onSnapshot, collection, getDocs, getDocsFromServer, query, orderBy, documentId, limit, startAfter, serverTimestamp, runTransaction
         } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
         const STORAGE_LEGAL_KEY = "qpon_m_legal_ack_v2";
@@ -823,7 +823,7 @@
         let isAdmin = false;
         let stopAccess = null, stopRole = null, sessionGeneration = 0, accessTimer = null;
         let accessStatus = null, accessKnown = false, roleKnown = false;
-        let walletCheckTimer = null;
+        let walletCheckTimer = null, walletOpenRetryTimer = null, recoverWalletOpen = null;
         let publicDesign = null, publicMetadataReady = false;
         let liveEditor;
         let activeTargetUid = null;
@@ -859,7 +859,7 @@
         let unsubscribeTrash = null;
         let itemsLoadedFromCloud = false;
         let migrationInFlight = false;
-        let itemsWatchdogTimer = null;
+        let itemsWatchdogTimer = null, itemsPull = null, itemsDenied = false, itemsServerRevision = 0, itemsListenerStopped = false;
         let hydratedUid = null;
 
         const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -1838,7 +1838,9 @@ body.light { background: ${theme.bgLight} !important; }
         function stopAllCloudListeners() {
             clearTimeout(itemsWatchdogTimer);
             clearTimeout(walletCheckTimer);
-            itemsWatchdogTimer = walletCheckTimer = null;
+            clearTimeout(walletOpenRetryTimer);
+            itemsWatchdogTimer = walletCheckTimer = walletOpenRetryTimer = null;
+            recoverWalletOpen = null;
             if (unsubscribeProfile) { unsubscribeProfile(); unsubscribeProfile = null; }
             if (unsubscribeItems) { unsubscribeItems(); unsubscribeItems = null; }
             if (unsubscribeTrash) { unsubscribeTrash(); unsubscribeTrash = null; }
@@ -1866,6 +1868,7 @@ body.light { background: ${theme.bgLight} !important; }
             activeTargetUid = null;
             cloudLoaded = false;
             itemsLoadedFromCloud = false;
+            itemsPull = null; itemsDenied = false; itemsServerRevision = 0; itemsListenerStopped = false;
             lastConfirmedCloudCount = 0;
             document.getElementById('localRescueBanner')?.classList.add('hidden');
             exitSelectionMode();
@@ -2056,9 +2059,14 @@ body.light { background: ${theme.bgLight} !important; }
                     forcePullItemsOnce(activeTargetUid);
                 }
             };
-            window.addEventListener('online', recoverIfStuck);
+            window.addEventListener('online', () => {
+                recoverWalletOpen?.(true);
+                recoverIfStuck();
+            });
             document.addEventListener('visibilitychange', () => {
-                if (document.visibilityState === 'visible') recoverIfStuck();
+                if (document.visibilityState !== 'visible') return;
+                recoverWalletOpen?.(false);
+                recoverIfStuck();
             });
 
             document.addEventListener('keydown', (e) => {
@@ -2281,26 +2289,63 @@ body.light { background: ${theme.bgLight} !important; }
             }
         }
 
-        async function forcePullItemsOnce(targetUid) {
-            if (!ownsStudio() || !targetUid || targetUid !== activeTargetUid) return;
-            const generation = walletGeneration;
-            try {
-                const snap = await getDocs(collection(db, "wallets", targetUid, "items"));
-                if (generation !== walletGeneration || targetUid !== activeTargetUid || !ownsStudio()) return;
-                document.getElementById('dataLoader')?.classList.add('hidden');
-                itemsLoadedFromCloud = true;
-                coupons = snap.docs.map(d => {
-                    const data = d.data() || {};
-                    return { ...data, id: data.id !== undefined ? data.id : d.id };
-                });
+        function itemsReadError(err) {
+            document.getElementById('dataLoader')?.classList.add('hidden');
+            itemsLoadedFromCloud = false;
+            itemsDenied = err?.code === 'permission-denied';
+            if (itemsDenied) { clearTimeout(itemsWatchdogTimer); itemsWatchdogTimer = null; }
+            setSyncBadge('err', itemsDenied ? 'השרת דחה את קריאת ההטבות' : 'ההטבות טרם אומתו מהענן');
+        }
+
+        function displayWalletItems(snap, targetUid) {
+            const confirmed = !snap.metadata.fromCache && !snap.metadata.hasPendingWrites;
+            if (!confirmed && !itemsLoadedFromCloud) return;
+            if (snap.metadata.fromCache) {
+                setSyncBadge('saving', 'ממתין לאימות נתונים מהענן');
+                return; // Never replace the last confirmed items with older cached data.
+            }
+            document.getElementById('dataLoader')?.classList.add('hidden');
+            coupons = snap.docs.map(d => {
+                const data = d.data() || {};
+                return { ...data, id: data.id !== undefined ? data.id : d.id };
+            });
+            if (confirmed) {
+                ++itemsServerRevision;
+                clearTimeout(itemsWatchdogTimer); itemsWatchdogTimer = null;
+                itemsLoadedFromCloud = true; itemsDenied = false;
                 lastConfirmedCloudCount = coupons.length;
                 setSyncBadge('ok', 'מסונכרן לענן');
                 persistLocalSafeBackup(targetUid);
-                refreshRescueBanner();
-                renderCoupons();
-                updateTotal();
+            } else {
+                setSyncBadge('saving', 'ממתין לאימות נתונים מהענן');
+            }
+            refreshRescueBanner();
+            renderCoupons();
+            updateTotal();
+            if (confirmed) checkExpirations();
+        }
+
+        async function forcePullItemsOnce(targetUid) {
+            if (!ownsStudio() || !targetUid || targetUid !== activeTargetUid || itemsDenied || itemsPull) return;
+            if (navigator.onLine === false) { itemsReadError(); return; }
+            const generation = walletGeneration, revision = itemsServerRevision;
+            const pull = {}; itemsPull = pull;
+            const active = () => generation === walletGeneration && activeTargetUid === targetUid && ownsStudio() && itemsServerRevision === revision;
+            try {
+                // getDocs() can silently fall back to cache. A watchdog must not mark that as cloud sync.
+                const snap = await getDocsFromServer(collection(db, "wallets", targetUid, "items"));
+                if (!active() || itemsDenied) return;
+                if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) {
+                    itemsReadError();
+                    return;
+                }
+                const restartStream = itemsListenerStopped;
+                displayWalletItems(snap, targetUid);
+                if (restartStream) startSubcollectionListeners(targetUid);
             } catch (err) {
-                console.warn("Watchdog pull retry:", err);
+                if (active() && !itemsDenied) itemsReadError(err);
+            } finally {
+                if (itemsPull === pull) itemsPull = null;
             }
         }
 
@@ -2318,34 +2363,11 @@ body.light { background: ${theme.bgLight} !important; }
                 }
             }, 3500);
 
+            itemsListenerStopped = false;
             unsubscribeItems = onSnapshot(collection(db, "wallets", targetUid, "items"), {includeMetadataChanges:true}, (snap) => {
-                if (!active() || (snap.metadata.fromCache && !itemsLoadedFromCloud)) return;
-                // מונע הבהוב ריק אם המטמון של Firestore עדיין ריק אבל כבר הצגנו מהמטמון המהיר שלנו
-                if (snap.metadata.fromCache && snap.empty && coupons.length > 0) return;
-
-                document.getElementById('dataLoader')?.classList.add('hidden');
-                if (!snap.metadata.fromCache) {
-                    clearTimeout(itemsWatchdogTimer);
-                    itemsLoadedFromCloud = true;
-                }
-                coupons = snap.docs.map(d => {
-                    const data = d.data() || {};
-                    return { ...data, id: data.id !== undefined ? data.id : d.id };
-                });
-                if (!snap.metadata.fromCache) {
-                    lastConfirmedCloudCount = coupons.length;
-                    setSyncBadge('ok', 'מסונכרן לענן');
-                }
-                persistLocalSafeBackup(targetUid);
-                refreshRescueBanner();
-                renderCoupons();
-                updateTotal();
-                checkExpirations();
+                if (active()) displayWalletItems(snap, targetUid);
             }, (err) => {
-                if (!active()) return;
-                document.getElementById('dataLoader')?.classList.add('hidden');
-                setSyncBadge('err', 'שגיאת הרשאת ענן');
-                showToast("⚠️ שגיאת קריאת הטבות: ודא שפרסמת את firestore.rules המעודכן (" + err.message + ")");
+                if (active()) { itemsListenerStopped = true; itemsReadError(err); }
             });
 
             unsubscribeTrash = onSnapshot(collection(db, "wallets", targetUid, "trash"), {includeMetadataChanges:true}, (snap) => {
@@ -2384,7 +2406,7 @@ body.light { background: ${theme.bgLight} !important; }
                 'role-denied': ['החשבון (', ') מחובר ל-Google, אבל השרת לא התיר לקרוא את רשומת הניהול. זה לא אומר שהרשומה חסרה. על בעל הפרויקט לבדוק את כללי Firestore הפעילים.'],
                 'wallet-denied': ['החשבון (', ') עבר את בדיקת הגישה, אך השרת דחה את פעולת פתיחת הארנק. על בעל הפרויקט לבדוק את כללי Firestore ואת סטטוס החשבון.'],
                 'wallet-unconfirmed': ['לא הצלחנו לאמת את הגישה של (', ') לארנק. אין דרך להסיק מהתשובה אם דרוש אישור או שבדיקת ההרשאה נדחתה. אפשר לפנות למנהל האתר.'],
-                'wallet-offline': ['החשבון (', ') עבר את בדיקת הגישה, אבל הארנק עדיין לא נטען מהענן. העותקים במכשיר לא נמחקו.'],
+                'wallet-offline': ['החשבון (', ') עבר את בדיקת הגישה, אבל הארנק עדיין לא נטען מהענן. העותקים במכשיר לא נמחקו. אם החיבור חזר והמסך לא נפתח, לחץ על ״נסה שוב״ בלי להחליף חשבון.'],
                 offline: ['החשבון (', ') מחובר ל-Google, אבל עדיין לא התקבלה תשובה שמאמתת את הגישה. בדוק את החיבור ונסה שוב. העותקים במכשיר לא נמחקו.']
             };
             const desc = descs[state] || descs.pending;
@@ -2401,52 +2423,100 @@ body.light { background: ${theme.bgLight} !important; }
             const myGeneration = walletGeneration;
             activeTargetUid = targetUid;
             const current = () => user?.uid === targetUid && walletGeneration === myGeneration && activeTargetUid === targetUid;
-            let creating = false;
+            let creating = false, attempt = 0, retryCount = 0, phase = 'opening';
+            const retryDelay = [2000, 5000];
+            const retryable = new Set(['unavailable', 'deadline-exceeded', 'aborted', 'cancelled']);
             approvalScreen('loading');
             const ref = doc(db, 'wallets', targetUid);
             const stopWithState = state => { if (current()) { clearAllInMemoryState(); approvalScreen(state); } };
-            walletCheckTimer = setTimeout(() => { if (current() && !ownStudioApproved) approvalScreen('wallet-offline'); }, 10000);
-            unsubscribeProfile = onSnapshot(ref, {includeMetadataChanges:true}, (snap) => {
-                if (!current() || snap.metadata.hasPendingWrites || (!ownStudioApproved && snap.metadata.fromCache)) return;
-                if (!snap.exists()) {
-                    if (!(accessStatus === 'approved' || isAdmin)) { stopWithState('pending'); return; }
-                    if (creating) return;
-                    creating = true;
-                    setDoc(ref, {ownerUid:targetUid, isApproved:false, isBlocked:false, migratedToSubcollections:true,
-                        settings:cloudSafeSettings(), lastUpdated:new Date().toISOString()}, {merge:true}).catch(err => {
-                        creating = false;
-                        stopWithState(err?.code === 'permission-denied' ? 'wallet-denied' : 'wallet-offline');
-                    });
-                    return;
-                }
-                const data = snap.data() || {};
-                if (accessStatus === null && (data.isBlocked === true || (!isAdmin && data.isApproved !== true))) {
-                    stopWithState(data.isBlocked === true ? 'blocked' : 'pending'); return;
-                }
-                const first = !ownStudioApproved;
+            // Recover the separate wallet read, never bypass access checks or spin on a denied role.
+            function scheduleRetry(afterReconnect = false) {
+                if (!current() || !accessKnown || ownStudioApproved || navigator.onLine === false || retryCount >= retryDelay.length) return;
+                if (creating || (phase !== 'transient' && !(afterReconnect && phase === 'stalled'))) return;
+                if (walletOpenRetryTimer !== null && !afterReconnect) return;
+                clearTimeout(walletOpenRetryTimer);
+                walletOpenRetryTimer = setTimeout(() => {
+                    walletOpenRetryTimer = null;
+                    if (!current() || !accessKnown || ownStudioApproved || creating || navigator.onLine === false) return;
+                    if (phase !== 'transient' && !(afterReconnect && phase === 'stalled')) return;
+                    ++retryCount;
+                    subscribeWallet();
+                }, afterReconnect ? 0 : retryDelay[retryCount]);
+            }
+            recoverWalletOpen = scheduleRetry;
+            function subscribeWallet() {
+                const attemptId = ++attempt;
+                const active = () => current() && attemptId === attempt;
+                if (unsubscribeProfile) { unsubscribeProfile(); unsubscribeProfile = null; }
                 clearTimeout(walletCheckTimer);
-                ownStudioApproved = true; cloudLoaded = true;
-                updateStudioAccess();
-                document.getElementById('approvalOverlay').classList.add('hidden');
-                const settings = data.settings || {};
-                const legacyAi = settings.ai || {};
-                if (legacyAi.gemini || legacyAi.groq || legacyAi.openrouter) {
-                    const cur = loadLocalAiKeys();
-                    saveLocalAiKeys({provider:cur.provider || legacyAi.provider || 'auto', gemini:cur.gemini || legacyAi.gemini || '',
-                        groq:cur.groq || legacyAi.groq || '', openrouter:cur.openrouter || legacyAi.openrouter || ''});
-                }
-                applySettingsToUI(settings);
-                if (first) { applyLocalSiteMirror(targetUid); checkLegalNotice(); }
-                const hasLegacy = (Array.isArray(data.coupons) && data.coupons.length) || (Array.isArray(data.trash) && data.trash.length);
-                if (hasLegacy && !data.migratedToSubcollections) migrateLegacyArraysToSubcollections(targetUid, data.coupons || [], data.trash || []);
-                if (!unsubscribeItems) {
-                    document.getElementById('dataLoader').classList.remove('hidden');
-                    setSyncBadge('saving', 'טוען מהענן...');
-                    startSubcollectionListeners(targetUid);
-                }
-            }, err => stopWithState(err?.code === 'permission-denied'
-                ? (accessStatus === 'approved' || isAdmin ? 'wallet-denied' : 'wallet-unconfirmed')
-                : 'wallet-offline'));
+                phase = 'opening';
+                walletCheckTimer = setTimeout(() => {
+                    if (!active() || ownStudioApproved) return;
+                    phase = 'stalled';
+                    // Keep the listener alive: a slow server can still open the wallet without a retry.
+                    approvalScreen('wallet-offline');
+                }, 10000);
+                unsubscribeProfile = onSnapshot(ref, {includeMetadataChanges:true}, (snap) => {
+                    if (!active() || snap.metadata.hasPendingWrites || (!ownStudioApproved && snap.metadata.fromCache)) return;
+                    if (!snap.exists()) {
+                        if (!(accessStatus === 'approved' || isAdmin)) { stopWithState('pending'); return; }
+                        if (creating) return;
+                        creating = true;
+                        setDoc(ref, {ownerUid:targetUid, isApproved:false, isBlocked:false, migratedToSubcollections:true,
+                            settings:cloudSafeSettings(), lastUpdated:new Date().toISOString()}, {merge:true}).catch(err => {
+                            if (!active()) return;
+                            creating = false;
+                            stopWithState(err?.code === 'permission-denied' ? 'wallet-denied' : 'wallet-offline');
+                        });
+                        return;
+                    }
+                    const data = snap.data() || {};
+                    if (accessStatus === null && (data.isBlocked === true || (!isAdmin && data.isApproved !== true))) {
+                        stopWithState(data.isBlocked === true ? 'blocked' : 'pending'); return;
+                    }
+                    const first = !ownStudioApproved;
+                    clearTimeout(walletCheckTimer);
+                    clearTimeout(walletOpenRetryTimer);
+                    walletCheckTimer = walletOpenRetryTimer = null;
+                    recoverWalletOpen = null; phase = 'ready';
+                    creating = false;
+                    ownStudioApproved = true; cloudLoaded = true;
+                    updateStudioAccess();
+                    document.getElementById('approvalOverlay').classList.add('hidden');
+                    const settings = data.settings || {};
+                    const legacyAi = settings.ai || {};
+                    if (legacyAi.gemini || legacyAi.groq || legacyAi.openrouter) {
+                        const cur = loadLocalAiKeys();
+                        saveLocalAiKeys({provider:cur.provider || legacyAi.provider || 'auto', gemini:cur.gemini || legacyAi.gemini || '',
+                            groq:cur.groq || legacyAi.groq || '', openrouter:cur.openrouter || legacyAi.openrouter || ''});
+                    }
+                    applySettingsToUI(settings);
+                    if (first) { applyLocalSiteMirror(targetUid); checkLegalNotice(); }
+                    const hasLegacy = (Array.isArray(data.coupons) && data.coupons.length) || (Array.isArray(data.trash) && data.trash.length);
+                    if (hasLegacy && !data.migratedToSubcollections) migrateLegacyArraysToSubcollections(targetUid, data.coupons || [], data.trash || []);
+                    if (!unsubscribeItems) {
+                        document.getElementById('dataLoader').classList.remove('hidden');
+                        setSyncBadge('saving', 'טוען מהענן...');
+                        startSubcollectionListeners(targetUid);
+                    }
+                }, err => {
+                    if (!active()) return;
+                    if (err?.code === 'permission-denied') {
+                        stopWithState(accessStatus === 'approved' || isAdmin ? 'wallet-denied' : 'wallet-unconfirmed');
+                        return;
+                    }
+                    if (ownStudioApproved || creating || !retryable.has(err?.code)) {
+                        stopWithState('wallet-offline');
+                        return;
+                    }
+                    // A terminal transient read error will not invoke this listener again.
+                    clearTimeout(walletCheckTimer); walletCheckTimer = null;
+                    phase = 'transient';
+                    approvalScreen('wallet-offline');
+                    scheduleRetry();
+                });
+            }
+            subscribeWallet();
         }
 
         // שמירת הגדרות בלבד — לעולם לא נוגעת בהטבות!
