@@ -132,12 +132,10 @@ body.qpon-personal-live [data-personal-target]:is(:hover,:focus-visible){outline
 
 /* Actual UI objects, not a second preview. The outline never changes the layout. */
 .qpon-object-tools{margin:0 0 .75rem;text-align:start;font-family:inherit}
-.qpon-object-tools:not(:has(>.qpon-object-launch:not([hidden]),>.qpon-object-panel,>.qpon-add-state:not([hidden]))){display:none}
+.qpon-object-tools:not(:has(>.qpon-object-launch:not([hidden]),>.qpon-object-panel)){display:none}
 #imageLightboxModal .qpon-object-tools{width:min(100%,26rem)}
 .qpon-object-tools [hidden]{display:none!important}
 .qpon-object-launch{display:block;min-height:42px;margin-inline:auto;padding-inline:.9rem}
-.qpon-add-state{color:#455770;font-size:.78rem;text-align:center;margin:.3rem 0 0}
-.dark .qpon-add-state{color:#c5d2e5}
 .qpon-object-active{max-height:min(94vh,94dvh);overflow-y:auto;overscroll-behavior:contain;scroll-padding-block-start:8rem}
 #imageLightboxModal .qpon-object-active img{max-height:65dvh;object-fit:contain}
 .qpon-object-active>.qpon-object-tools{position:sticky;inset-block-start:0;z-index:30}

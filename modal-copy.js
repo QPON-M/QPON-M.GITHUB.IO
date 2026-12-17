@@ -110,7 +110,7 @@ const corners = {default:'ברירת מחדל',soft:'מעוגל',square:'פינ�
 const clean = (value,max) => typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' ').trim().slice(0,max) : '';
 const bare = value => value && typeof value === 'object' && !Array.isArray(value);
 const panels = Object.keys(sections);
-export function createModalCopy({canAdmin,roleKnown,session,focusReturn}) {
+export function createModalCopy({canAdmin,canEdit,canEditLegal,session,focusReturn}) {
     const fields=new Map(), styleTargets=new Map(), contexts=new Map(), objects=new Map(), staticObjects=new WeakMap();
     const option = (value,label) => new Option(label,value);
     const interactive='button,a[href],input,textarea,select,[onclick],summary';
@@ -121,7 +121,7 @@ export function createModalCopy({canAdmin,roleKnown,session,focusReturn}) {
     };
     const groupKinds={button:'פעולה ברשימה',a:'קישור ברשימה',input:'שדה ברשימה',textarea:'שדה ברשימה',select:'תפריט בחירה ברשימה',label:'תווית ברשימה',img:'תמונה ברשימה',p:'טקסט ברשימה',span:'טקסט ברשימה',h3:'כותרת ברשימה',h4:'כותרת ברשימה',div:'רכיב ברשימה'};
     let deployed={}, draft={}, deployedStyles={}, draftStyles={}, previewOn=false, fileReady=false, editorRefresh=null;
-    let direct=null, roleNotice=null, savedUid=null, savedCopy={}, savedStyles={}, savedSource=null, sourceText=null;
+    let direct=null, savedUid=null, savedCopy={}, savedStyles={}, savedSource=null, sourceText=null;
     const groupFor=(id,node)=>groups[id]?.find(name=>document.getElementById(name)?.contains(node));
     function candidates(wrapper) {
         return [...wrapper.querySelectorAll(objectSelector)].filter(node=>{
@@ -185,7 +185,6 @@ export function createModalCopy({canAdmin,roleKnown,session,focusReturn}) {
         launcher.hidden=true;launcher.setAttribute('aria-label',`עריכה לפי רכיב: ${label}`);launcher.setAttribute('aria-expanded','false');launcher.setAttribute('aria-controls',`qpon-direct-${id}`);
         region.append(launcher);
         if(id==='addModal') {
-            roleNotice=document.createElement('p');roleNotice.className='qpon-add-state';roleNotice.setAttribute('role','status');roleNotice.hidden=true;region.append(roleNotice);
             wrapper.querySelector('#modalTitle').after(region);
         } else if(modalIds.includes(id)) {
             let anchor=wrapper.querySelector('h3,h2') || (id==='imageLightboxModal'?wrapper.querySelector('button'):null);
@@ -225,13 +224,17 @@ export function createModalCopy({canAdmin,roleKnown,session,focusReturn}) {
     }
     let previewCopy={}, previewStyles={};
     const mergeStyles=(base,overrides)=>Object.fromEntries([...new Set([...Object.keys(base),...Object.keys(overrides)])].map(key=>[key,{...base[key],...overrides[key]}]));
-    const selectedCopy=()=>!canAdmin() ? deployed : direct ? {...deployed,...direct.copy} : previewOn ? {...previewCopy,...savedCopy} : {...deployed,...savedCopy};
-    const selectedStyles=()=>!canAdmin() ? deployedStyles : direct ? mergeStyles(deployedStyles,direct.styles) : previewOn ? mergeStyles(previewStyles,savedStyles) : mergeStyles(deployedStyles,savedStyles);
+    const currentUid=()=>canEdit()?session():null;
+    const canEditContext=id=>!!currentUid() && (id!=='adminUsersModal' || canAdmin()) && (id!=='legalModal' || canEditLegal());
+    // Local overrides follow the approved wallet. Admin privileges never come from local state.
+    const localRecord=()=>direct && canEditContext(direct.id) && direct.uid===currentUid() ? direct : {copy:savedCopy,styles:savedStyles};
+    const selectedCopy=()=>!currentUid() ? (previewOn && canAdmin()?previewCopy:deployed) : {...(previewOn && canAdmin() && !direct ? previewCopy : deployed),...localRecord().copy};
+    const selectedStyles=()=>!currentUid() ? (previewOn && canAdmin()?previewStyles:deployedStyles) : mergeStyles(previewOn && canAdmin() && !direct ? previewStyles : deployedStyles,localRecord().styles);
     function apply(id, subtree=document) {
         const config=selectedCopy();
         for (const [key,f] of fields) {
             if ((id && id!==f.id) || (subtree!==document && f.kind!=='dynamic')) continue;
-            const value=config[key] || f.original;
+            const value=(f.id==='legalModal' && !canEditLegal() ? deployed[key] : config[key]) || f.original;
             if (f.kind==='dynamic') {
                 for (const node of subtree.querySelectorAll(f.sel)) if(node.textContent!==value) node.textContent=value;
             } else if (f.kind==='text') {
@@ -246,21 +249,20 @@ export function createModalCopy({canAdmin,roleKnown,session,focusReturn}) {
             }
         }
         const appearance=selectedStyles();
-        if(subtree===document) for (const [key,node] of styleTargets) if(!id || id===key) applyAppearance(node,appearance[key]);
+        if(subtree===document) for (const [key,node] of styleTargets) if(!id || id===key) applyAppearance(node,key==='legalModal' && !canEditLegal() ? deployedStyles[key] : appearance[key]);
         for(const [key,obj] of objects) {
             if(id && obj.id!==id)continue;
-            if(obj.node && subtree===document && obj.node.isConnected)applyAppearance(obj.node,appearance[key]);
+            if(obj.node && subtree===document && obj.node.isConnected)applyAppearance(obj.node,obj.id==='legalModal' && !canEditLegal() ? deployedStyles[key] : appearance[key]);
         }
         for(const [context,ctx] of contexts) {
             if(id && context!==id)continue;
             for(const name of groups[context]||[]) {
                 const container=document.getElementById(name);
                 if(!container)continue;
-                for(const node of candidates(container)) if(!staticObjects.has(node))applyAppearance(node,appearance[objectKey(context,node)]);
+                for(const node of candidates(container)) if(!staticObjects.has(node))applyAppearance(node,(context==='legalModal' && !canEditLegal() ? deployedStyles : appearance)[objectKey(context,node)]);
             }
         }
     }
-    const currentUid=()=>canAdmin()?session():null;
     const privateKey=uid=>`qpon.presentation.objects.v1:${uid}`;
     const previousKey=uid=>`qpon.presentation.add.v1:${uid}`;
     function normalizeLocal(value) {
@@ -284,19 +286,16 @@ export function createModalCopy({canAdmin,roleKnown,session,focusReturn}) {
             savedStyles=normalizeStyles(record.appearance,true);
         } catch (_) {}
     }
-    function refreshAccess(problem='') {
+    function refreshAccess() {
         const uid=currentUid();
-        if(direct && uid!==direct.uid)cancelDirect(false);
         readSaved();
-        for(const [id,ctx] of contexts) ctx.launcher.hidden=!uid || direct?.id===id;
-        if(roleNotice) {
-            roleNotice.hidden=!!uid || !session() || roleKnown();
-            roleNotice.textContent=problem==='denied'?'בדיקת הרשאת העריכה נדחתה. הפרטים נמצאים בתפריט החשבון.' : problem==='unavailable'?'הרשאת העריכה לא אומתה. אפשר לנסות שוב בתפריט החשבון.' : 'בודק הרשאת עריכה חיה…';
-        }
+        if(direct && (uid!==direct.uid || !canEditContext(direct.id)))cancelDirect(false);
+        for(const [id,ctx] of contexts) ctx.launcher.hidden=!canEditContext(id) || direct?.id===id;
+        direct?.refreshPublish();
         apply();
     }
     function resetDraft() {draft={...deployed};draftStyles=structuredClone(deployedStyles);}
-    function leave() { cancelDirect(false);previewOn=false;resetDraft();editorRefresh=null;refreshAccess(); }
+    function leaveAdmin() { previewOn=false;resetDraft();editorRefresh=null;refreshAccess(); }
     function directButton(label,fn,className='qpon-control') {
         const button=document.createElement('button');button.type='button';button.className=className;button.textContent=label;button.addEventListener('click',fn);return button;
     }
@@ -345,7 +344,7 @@ export function createModalCopy({canAdmin,roleKnown,session,focusReturn}) {
         for(const [node,attrs] of current.marked)unmark(node,attrs);
         current.ctx.wrapper.classList.remove('qpon-object-active');
         current.panel.remove();
-        current.ctx.launcher.hidden=!currentUid();current.ctx.launcher.setAttribute('aria-expanded','false');
+        current.ctx.launcher.hidden=!canEditContext(current.id);current.ctx.launcher.setAttribute('aria-expanded','false');
         apply(current.id);
         if(restoreFocus) {
             const {backTo,ctx}=current;
@@ -355,7 +354,7 @@ export function createModalCopy({canAdmin,roleKnown,session,focusReturn}) {
     }
     function startDirect(id) {
         const uid=currentUid(),ctx=contexts.get(id);
-        if(!uid || !ctx || direct || !ctx.root.getClientRects().length)return;
+        if(!uid || !canEditContext(id) || !ctx || direct || !ctx.root.getClientRects().length)return;
         readSaved(true);
         const panel=document.createElement('section');panel.id=`qpon-direct-${id}`;panel.className='qpon-object-panel';panel.setAttribute('aria-label','עריכה ישירה בחלון');
         const bar=document.createElement('div');bar.className='qpon-objects-bar';
@@ -363,16 +362,22 @@ export function createModalCopy({canAdmin,roleKnown,session,focusReturn}) {
         const exit=directButton('ביטול',()=>cancelDirect(true));exit.setAttribute('aria-label','בטל עריכה בלי לשמור');
         const save=directButton('שמור וסיים',saveAll,'qpon-control qpon-orange');
         bar.append(heading,save,exit);
-        const info=document.createElement('p');info.className='qpon-object-info';info.textContent='לחץ על רכיב במסגרת מקווקוות כדי לערוך אותו.';
+        const info=document.createElement('p');info.className='qpon-object-info';info.textContent='לחץ על רכיב במסגרת מקווקוות. השינויים נשמרים רק בחשבון הזה ובדפדפן הזה.';
         const inspector=document.createElement('div');inspector.className='qpon-object-inspector';inspector.hidden=true;
         const state=document.createElement('p');state.className='qpon-object-state';state.setAttribute('role','status');
         const options=document.createElement('details');options.className='qpon-object-more';
-        const summary=document.createElement('summary');summary.textContent='מסגרת החלון, איפוס וייצוא';options.append(summary);
+        const summary=document.createElement('summary');options.append(summary);
         const actions=document.createElement('div');actions.className='qpon-object-actions';
         const windowStyle=directButton('מסגרת החלון',()=>inspect(null));
         const reset=directButton('חזור למה שפורסם בחלון',resetWindow);
         const publish=directButton('ייצוא לפרסום באתר',exportAll);
+        function refreshPublish() {
+            const allowed=canAdmin();
+            publish.hidden=!allowed;
+            summary.textContent=allowed?'מסגרת החלון, איפוס וייצוא':'מסגרת החלון ואיפוס';
+        }
         actions.append(windowStyle,reset,publish);options.append(actions);
+        refreshPublish();
         panel.append(bar,info);
         if(id==='studioModal') {
             const tabs=document.createElement('select');tabs.className='qpon-edit-select';tabs.setAttribute('aria-label','תוכן מוצג בסטודיו');
@@ -390,8 +395,9 @@ export function createModalCopy({canAdmin,roleKnown,session,focusReturn}) {
         }
         panel.append(inspector,state,options);
         const backTo=focusReturn?.();
-        const current={id,uid,ctx,panel,marked:new Map(),selected:null,backTo:ctx.wrapper.contains(backTo)?backTo:null,baseline:savedSource,copy:{...savedCopy},styles:structuredClone(savedStyles),observer:null,frame:0,inspect,clearSelection};
-        const valid=()=>direct===current && currentUid()===uid;
+        const current={id,uid,ctx,panel,marked:new Map(),selected:null,backTo:ctx.wrapper.contains(backTo)?backTo:null,baseline:savedSource,copy:{...savedCopy},styles:structuredClone(savedStyles),observer:null,frame:0,inspect,clearSelection,refreshPublish};
+        const valid=()=>direct===current && currentUid()===uid && canEditContext(id);
+        const validPublish=()=>valid() && canAdmin();
         const say=message=>state.textContent=message;
         const queue=()=>{if(direct===current && !current.frame)current.frame=requestAnimationFrame(()=>{current.frame=0;markObjects(current);});};
         function clearSelection(restore=true) {
@@ -472,19 +478,19 @@ export function createModalCopy({canAdmin,roleKnown,session,focusReturn}) {
             savedUid=null;readSaved();cancelDirect(true);
         }
         async function exportAll() {
-            if(!valid() || overrideValidity.size || !confirm('לייצא רק תוויות ומראה? אל תכלול קודים או פרטים אישיים בטקסט שמפרסמים.'))return;
+            if(!validPublish() || overrideValidity.size || !confirm('לייצא רק תוויות ומראה? אל תכלול קודים או פרטים אישיים בטקסט שמפרסמים.'))return;
             publish.disabled=true;
             try {
                 const res=await fetch(new URL('./dialog-copy.json',import.meta.url),{cache:'no-store',redirect:'error'});
                 if(!res.ok || sourceText===null)throw Error('unavailable');
                 const latest=await res.text();
-                if(!valid())return;
+                if(!validPublish())return;
                 if(latest!==sourceText){say('הקובץ באתר השתנה. שמור בדפדפן, רענן ונסה שוב כדי לא לדרוס עדכון.');return;}
                 const config={version:1,copy:{...deployed,...normalizeLocal(current.copy)},appearance:normalizeStyles(mergeStyles(deployedStyles,current.styles))};
                 if(new TextEncoder().encode(JSON.stringify(config,null,2)+'\n').length>128000){say('קובץ העיצוב גדול מדי לפרסום. קצר את הטקסט ונסה שוב.');return;}
                 downloadConfig(config);
                 say('הקובץ ירד. החלף רק את dialog-copy.json ב-GitHub Pages כדי לפרסם.');
-            } catch (_) {if(valid())say('לא ניתן לאמת את הקובץ באתר. אפשר לשמור בדפדפן בלי לפרסם.');}
+            } catch (_) {if(validPublish())say('לא ניתן לאמת את הקובץ באתר. אפשר לשמור בדפדפן בלי לפרסם.');}
             finally {publish.disabled=false;}
         }
         direct=current;ctx.region.append(panel);ctx.launcher.hidden=true;ctx.launcher.setAttribute('aria-expanded','true');ctx.wrapper.classList.add('qpon-object-active');
@@ -511,7 +517,8 @@ export function createModalCopy({canAdmin,roleKnown,session,focusReturn}) {
         if(event.target.closest('.qpon-object-tools') && current.ctx.wrapper.contains(event.target))return;
         if(event.type==='keydown' && event.key==='Escape') return;
         const node=hit(event), inside=current.ctx.root.contains(event.target);
-        if(!inside && !['click','pointerdown','mousedown','touchstart','submit'].includes(event.type))return;
+        if(event.type==='wheel' && !node?.matches('input[type=number]:focus,select:focus'))return;
+        if(!inside && !['click','auxclick','dblclick','pointerdown','mousedown','touchstart','submit','dragstart','drop'].includes(event.type))return;
         if(event.type==='keydown' && !node)return;
         if(event.type==='keydown' && node && !['Enter',' '].includes(event.key) && !node.matches('input,textarea,select'))return;
         event.stopImmediatePropagation();
@@ -519,7 +526,7 @@ export function createModalCopy({canAdmin,roleKnown,session,focusReturn}) {
         if((event.type==='click'||(event.type==='keydown' && ['Enter',' '].includes(event.key))||(event.type==='pointerup' && node?.matches(':disabled'))) && node)current.inspect(node);
         else if(event.type==='click' && event.target===current.ctx.wrapper)current.inspect(null);
     }
-    for(const type of ['click','auxclick','dblclick','contextmenu','mousedown','mouseup','pointerdown','pointerup','touchstart','touchend','keydown','beforeinput','submit'])
+    for(const type of ['click','auxclick','dblclick','contextmenu','mousedown','mouseup','pointerdown','pointerup','touchstart','touchend','keydown','beforeinput','wheel','dragstart','drop','submit'])
         document.addEventListener(type,capture,{capture:true,passive:false});
     function downloadConfig(config) {
         const data=new Blob([JSON.stringify(config,null,2)+'\n'],{type:'application/json'});
@@ -602,7 +609,7 @@ export function createModalCopy({canAdmin,roleKnown,session,focusReturn}) {
             if(!confirm('הקובץ מיועד לפרסום ב-GitHub Pages. ודא שאין בו קודים, כתובות דוא״ל או פרטים אישיים. להוריד?'))return;
             downloadConfig({version:1,copy:normalize(draft),appearance:normalizeStyles(draftStyles)});
         });
-        const resetAll=action('בטל טיוטה וחזור לגרסת האתר',()=>{if(confirm('לוותר על כל הטיוטות בלשונית הזו ולחזור לגרסה שנטענה מהאתר?')){leave();render(active,panel,preview,{previewHere,switchToDesign,sectionChanged});}});
+        const resetAll=action('בטל טיוטה וחזור לגרסת האתר',()=>{if(confirm('לוותר על כל הטיוטות בלשונית הזו ולחזור לגרסה שנטענה מהאתר?')){leaveAdmin();render(active,panel,preview,{previewHere,switchToDesign,sectionChanged});}});
         baselineControls.push(here,download,resetAll);
         const availability=()=>{
             hint.textContent=fileReady?'״הצג״ חל רק כאן. לפרסום לכל המשתמשים, הורד את הקובץ והחלף אותו ב־GitHub Pages. כפתור ״פרסם עיצוב״ אינו מפרסם אותו.':'הקובץ מהאתר לא זמין או עדיין נטען. אם ההודעה נשארת, פתח את האתר מחדש עם אינטרנט כדי שלא לדרוס עריכות קיימות.';
@@ -612,5 +619,5 @@ export function createModalCopy({canAdmin,roleKnown,session,focusReturn}) {
         editorRefresh=()=>{if(download.isConnected)availability();};
         panel.append(mobileSample,hint,here,undo,download,resetAll);availability();
     }
-    return {apply,refreshAccess,leave,render,cancelDirect,clearRender:()=>{editorRefresh=null;}};
+    return {apply,refreshAccess,leaveAdmin,render,cancelDirect,clearRender:()=>{editorRefresh=null;}};
 }

@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="qpon-release" content="4.2.1-object-live-3">
+    <meta name="qpon-release" content="4.2.2-local-object-1">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Qpon-M - הארנק החכם</title>
 
@@ -24,7 +24,7 @@
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js">
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js">
 
-    <link rel="stylesheet" href="./live-editor.css?v=object-live-3">
+    <link rel="stylesheet" href="./live-editor.css?v=local-object-1">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -735,7 +735,7 @@
     </div>
 
     <script type="module">
-        import { createEditor, normalizeDesign, designDefaults } from "./live-editor.js?v=object-live-3";
+        import { createEditor, normalizeDesign, designDefaults } from "./live-editor.js?v=local-object-1";
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
         import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
         import {
@@ -1124,7 +1124,11 @@ body.light { background: ${theme.bgLight} !important; }
         let walletGeneration = 0;
         function ownsStudio() { return Boolean(user && ownStudioApproved && user.uid === activeTargetUid); }
         function studioStatus(message) { document.getElementById('studioSaveStatus').textContent = message; document.getElementById('liveSaveStatus').textContent = message; }
-        function updateStudioAccess() { document.getElementById('studioButton').hidden = !ownsStudio(); if (!ownsStudio()) liveEditor?.exitPersonal(); }
+        function updateStudioAccess() {
+            document.getElementById('studioButton').hidden = !ownsStudio();
+            if (!ownsStudio()) liveEditor?.exitPersonal();
+            liveEditor?.refreshObjectAccess();
+        }
         async function flushStudio() {
             if (!ownsStudio() || !siteDirty) return;
             const uid = user.uid, revision = siteRevision, site = userSettings.site;
@@ -2023,7 +2027,9 @@ body.light { background: ${theme.bgLight} !important; }
 
         function init() {
             liveEditor = createEditor({
-                canAdmin: () => isAdmin, roleKnown: () => roleKnown, session: () => user?.uid, canPersonal: ownsStudio,
+                canAdmin: () => isAdmin, session: () => user?.uid, canPersonal: ownsStudio,
+                canEditObjects: () => ownsStudio(),
+                canEditLegal: () => { try { return localStorage.getItem(STORAGE_LEGAL_KEY) === "1"; } catch (_) { return false; } },
                 openStudio: () => window.openStudioModal(), closeStudio: () => window.closeModal('studioModal'),
                 getPersonal: getSiteConfig, setPersonal: mutateSiteConfig,
                 editVoucher: id => window.openEditModal(id), newVoucher: () => window.openAddModal(),
@@ -2130,7 +2136,7 @@ body.light { background: ${theme.bgLight} !important; }
                     : roleFailure === 'permission-denied' ? 'השרת דחה את בדיקת הרשאת הניהול'
                     : roleFailure || timedOut ? 'בדיקת הרשאת הניהול לא הושלמה' : 'בודק הרשאת ניהול…';
                 roleRetry.classList.toggle('hidden', roleKnown || !(roleFailure || timedOut));
-                liveEditor.refreshAdmin(roleFailure === 'permission-denied' ? 'denied' : roleFailure || timedOut ? 'unavailable' : '');
+                liveEditor.refreshObjectAccess();
                 if (!accessKnown) {
                     present(accessFailure === 'permission-denied' ? 'denied' : accessFailure || timedOut ? 'offline' : 'loading');
                     return;
@@ -2157,7 +2163,7 @@ body.light { background: ${theme.bgLight} !important; }
                 roleKnown = true; roleFailure = null;
                 const marker = snap.data();
                 isAdmin = marker?.enabled === true && Object.keys(marker).length === 1;
-                bar.classList.toggle('hidden', !isAdmin); liveEditor.refreshAdmin();
+                bar.classList.toggle('hidden', !isAdmin);
                 if (!isAdmin) clearAdminTools();
                 finishIfReady(); reconcile();
             }, err => {
@@ -3823,7 +3829,7 @@ body.light { background: ${theme.bgLight} !important; }
 
         function checkLegalNotice() { if (isAdmin || localStorage.getItem(STORAGE_LEGAL_KEY) === "1") return; openLegalModal(false); }
         window.openLegalModal = (allowClose) => { document.getElementById('legalCloseX').classList.toggle('hidden', !allowClose); openModal('legalModal'); };
-        window.acceptLegalNotice = () => { localStorage.setItem(STORAGE_LEGAL_KEY, "1"); closeModal('legalModal'); };
+        window.acceptLegalNotice = () => { localStorage.setItem(STORAGE_LEGAL_KEY, "1"); closeModal('legalModal'); liveEditor?.refreshObjectAccess(); };
 
         function checkExpirations() {
             if (!("Notification" in window) || Notification.permission !== "granted") return;
