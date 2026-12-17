@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = `qpon-m-shell:${scope}:`;
-const cacheName = `${prefix}4`;
+const cacheName = `${prefix}5`;
 const assets = new Set(['./', './index.html', './manifest.json', './live-editor.js', './live-editor.css', './icon-192.png', './icon-512.png'].map(p => new URL(p, scope).href));
 self.addEventListener('install', event => {
     event.waitUntil(caches.open(cacheName).then(cache => cache.addAll([...assets].map(url => new Request(url, {cache: 'reload'})))));

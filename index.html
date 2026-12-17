@@ -225,7 +225,7 @@
             </div>
             <h2 id="approvalTitle" class="text-2xl font-black mb-2 dark:text-white">ממתין לאישור מנהל</h2>
             <p id="approvalDesc" class="text-gray-500 dark:text-gray-400 text-sm mb-6 leading-relaxed break-words">
-                החשבון שלך (<span id="pendingUserEmail" class="font-mono font-bold break-all"></span>) נרשם במערכת וממתין לאישור של מנהל האתר כדי להגן על פרטיות המשתמשים.
+                <span id="approvalDescPrefix">החשבון שלך (</span><span id="pendingUserEmail" class="font-mono font-bold break-all"></span><span id="approvalDescSuffix">) נרשם במערכת וממתין לאישור של מנהל האתר כדי להגן על פרטיות המשתמשים.</span>
             </p>
             <div class="flex gap-2">
                 <button type="button" id="approvalRetry" class="qpon-control hidden" onclick="location.reload()">נסה שוב</button>
@@ -817,7 +817,7 @@
         let user = null;
         let isAdmin = false;
         let stopAccess = null, stopRole = null, sessionGeneration = 0, accessTimer = null;
-        let accessStatus = null, accessKnown = false;
+        let accessStatus = null, accessKnown = false, accessRetryCount = 0;
         let publicDesign = null, publicMetadataReady = false;
         let liveEditor;
         let activeTargetUid = null;
@@ -2090,7 +2090,8 @@ body.light { background: ${theme.bgLight} !important; }
                 avatar.replaceChildren(face);
                 document.getElementById('userEmailDisplay').textContent = email || '';
                 approvalScreen('loading');
-                accessTimer = setTimeout(() => { if (!stale() && !accessKnown) approvalScreen('failed'); }, 10000);
+                accessRetryCount = 0;
+                accessTimer = setTimeout(() => { if (!stale() && !accessKnown) approvalScreen('offline'); }, 10000);
                 setDoc(doc(db, 'qponRegistrationsV1', uid), {email: email || ''}).catch(() => {
                     if (!stale()) showToast('לא ניתן לעדכן רישום לניהול גישה. בדוק חיבור ואת כללי Firebase.');
                 });
@@ -2107,18 +2108,34 @@ body.light { background: ${theme.bgLight} !important; }
                     isAdmin = false; bar.classList.add('hidden'); liveEditor.exitAdmin(); closeModal('adminUsersModal', true); document.getElementById('adminUsersList').replaceChildren();
                     if (accessKnown && accessStatus === null) openWalletForUid(uid);
                 });
-                stopAccess = onSnapshot(doc(db,'qponAccessV1',uid), {includeMetadataChanges:true}, snap => {
-                    if (stale() || snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
-                    const next = snap.exists() ? (snap.data()?.status || 'pending') : null;
-                    if (accessKnown && accessStatus === next) return;
-                    clearTimeout(accessTimer);
-                    accessKnown = true; accessStatus = next;
-                    if (next === null || next === 'approved') openWalletForUid(uid);
-                    else { clearAllInMemoryState(); approvalScreen(next === 'blocked' ? 'blocked' : 'pending'); }
-                }, () => {
-                    if (stale()) return;
-                    clearAllInMemoryState(); accessKnown = false; approvalScreen('failed');
-                });
+                const watchAccess = () => {
+                    stopAccess = onSnapshot(doc(db,'qponAccessV1',uid), {includeMetadataChanges:true}, snap => {
+                        if (stale() || snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
+                        const next = snap.exists() ? (snap.data()?.status || 'pending') : null;
+                        if (accessKnown && accessStatus === next) return;
+                        clearTimeout(accessTimer);
+                        accessRetryCount = 0;
+                        accessKnown = true; accessStatus = next;
+                        if (next === null || next === 'approved') openWalletForUid(uid);
+                        else { clearAllInMemoryState(); approvalScreen(next === 'blocked' ? 'blocked' : 'pending'); }
+                    }, err => {
+                        if (stale()) return;
+                        clearAllInMemoryState(); accessKnown = false;
+                        if (err?.code === 'permission-denied') {
+                            // השרת דחה את בדיקת ההרשאה עצמה — זו לא המתנה לאישור. כמעט תמיד חוקי Firestore
+                            // המעודכנים לא פורסמו (או שרשומת המנהל חסרה), ולכן אין לנסות לעקוף: מציגים סיבה מדויקת.
+                            approvalScreen('denied');
+                            return;
+                        }
+                        approvalScreen('offline');
+                        // כשל זמני (רשת/שרת): מנויים מחדש עם השהיה גדלה, בלי טעינת עמוד מחדש
+                        if (accessRetryCount < 3) {
+                            const delay = 3000 * Math.pow(2, accessRetryCount++);
+                            setTimeout(() => { if (!stale() && !accessKnown) { stopAccess?.(); watchAccess(); } }, delay);
+                        }
+                    });
+                };
+                watchAccess();
             });
             if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
         }
@@ -2286,13 +2303,28 @@ body.light { background: ${theme.bgLight} !important; }
 
         function approvalScreen(state) {
             document.getElementById('approvalOverlay').dataset.guardState = state;
-            document.getElementById('approvalRetry').classList.toggle('hidden', state !== 'failed');
+            document.getElementById('approvalRetry').classList.toggle('hidden', !(state === 'denied' || state === 'offline'));
             const page = publicDesign || designDefaults;
             document.getElementById('dataLoader').classList.add('hidden');
             document.getElementById('pendingUserEmail').textContent = user?.email || '';
-            document.getElementById('approvalTitle').textContent = state === 'blocked' ? page.texts.approvalBlocked
-                : state === 'loading' ? 'בודק הרשאת ענן…' : state === 'failed' ? 'לא ניתן לאמת הרשאת ענן' : page.texts.approvalPending;
-            document.getElementById('approvalIcon').className = state === 'blocked' ? 'fas fa-ban text-red-400' : 'fas fa-user-clock';
+            const titles = {
+                blocked: page.texts.approvalBlocked,
+                loading: 'בודק הרשאת ענן…',
+                denied: 'השרת דחה את בדיקת ההרשאה',
+                offline: 'בדיקת ההרשאה לא הושלמה'
+            };
+            document.getElementById('approvalTitle').textContent = titles[state] || page.texts.approvalPending;
+            const descs = {
+                pending: ['החשבון שלך (', ') נרשם במערכת וממתין לאישור של מנהל האתר כדי להגן על פרטיות המשתמשים.'],
+                blocked: ['החשבון שלך (', ') נחסם על ידי מנהל האתר. ההטבות לא נמחקו; לשאלות פנה למנהל.'],
+                denied: ['החשבון (', ') התחבר ל-Google, אבל שרת הענן סירב לאמת את ההרשאה. אחרי עדכון אתר זה בדרך כלל אומר שחוקי Firebase המעודכנים עוד לא פורסמו, או שלחשבון זה אין רשומת מנהל ב-Firebase. הנתונים לא השתנו; מנהל האתר צריך להשלים את ההגדרה ב-Firebase Console ואז לנסות שוב.'],
+                offline: ['החשבון (', ') מחובר, אבל שרת הענן לא משיב. בדוק חיבור אינטרנט יציב ונסה שוב; העותקים השמורים במכשיר לא נמחקו.']
+            };
+            const desc = descs[state] || descs.pending;
+            document.getElementById('approvalDescPrefix').textContent = desc[0];
+            document.getElementById('approvalDescSuffix').textContent = desc[1];
+            const icons = { blocked: 'fas fa-ban text-red-400', denied: 'fas fa-shield-halved text-red-400', offline: 'fas fa-cloud-arrow-down text-sky-400', loading: 'fas fa-user-clock' };
+            document.getElementById('approvalIcon').className = icons[state] || 'fas fa-user-clock';
             document.getElementById('approvalOverlay').classList.remove('hidden');
         }
 
@@ -2315,7 +2347,8 @@ body.light { background: ${theme.bgLight} !important; }
                     setDoc(ref, {ownerUid:targetUid, isApproved:false, isBlocked:false, migratedToSubcollections:true,
                         settings:cloudSafeSettings(), lastUpdated:new Date().toISOString()}, {merge:true}).catch(err => {
                         creating = false;
-                        stopWithState(err?.code === 'permission-denied' ? 'pending' : 'failed');
+                        // יצירת ארנק מתבקשת רק אחרי אישור גישה/מנהל; דחייה כאן = חוקים ישנים בשרת, לא ״ממתין״
+                        stopWithState(err?.code === 'permission-denied' ? 'denied' : 'offline');
                     });
                     return;
                 }
@@ -2343,7 +2376,9 @@ body.light { background: ${theme.bgLight} !important; }
                     setSyncBadge('saving', 'טוען מהענן...');
                     startSubcollectionListeners(targetUid);
                 }
-            }, err => stopWithState(err?.code === 'permission-denied' ? (accessStatus === 'blocked' ? 'blocked' : 'pending') : 'failed'));
+            }, err => stopWithState(err?.code === 'permission-denied'
+                ? (accessStatus === 'blocked' ? 'blocked' : (accessStatus === 'approved' || isAdmin) ? 'denied' : 'pending')
+                : 'offline'));
         }
 
         // שמירת הגדרות בלבד — לעולם לא נוגעת בהטבות!
