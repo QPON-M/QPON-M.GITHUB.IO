@@ -129,3 +129,45 @@ body.qpon-personal-live [data-personal-target]:is(:hover,:focus-visible){outline
  .qpon-copy-mode .qpon-copy-mobile-sample{display:block!important;margin:0;padding:9px 10px;border:1px dashed #ffab55;border-radius:10px;background:#111e31;color:#fff0db;overflow-wrap:anywhere}
  .qpon-copy-mobile-sample:before{content:'תצוגה: ';color:#ffbf86;font-weight:700}
 }
+
+/* Actual UI objects, not a second preview. The outline never changes the layout. */
+.qpon-object-tools{margin:0 0 .75rem;text-align:start;font-family:inherit}
+.qpon-object-tools:not(:has(>.qpon-object-launch:not([hidden]),>.qpon-object-panel,>.qpon-add-state:not([hidden]))){display:none}
+#imageLightboxModal .qpon-object-tools{width:min(100%,26rem)}
+.qpon-object-tools [hidden]{display:none!important}
+.qpon-object-launch{display:block;min-height:42px;margin-inline:auto;padding-inline:.9rem}
+.qpon-add-state{color:#455770;font-size:.78rem;text-align:center;margin:.3rem 0 0}
+.dark .qpon-add-state{color:#c5d2e5}
+.qpon-object-active{max-height:min(94vh,94dvh);overflow-y:auto;overscroll-behavior:contain;scroll-padding-block-start:8rem}
+#imageLightboxModal .qpon-object-active img{max-height:65dvh;object-fit:contain}
+.qpon-object-active>.qpon-object-tools{position:sticky;inset-block-start:0;z-index:30}
+.qpon-object-panel{display:grid;gap:.48rem;min-width:0;color:#f4f7ff;background:#101e32;border:1px solid #e19250;border-radius:13px;padding:.55rem .65rem;text-align:start;box-shadow:0 4px 14px #101e3244}
+.qpon-objects-bar,.qpon-object-inspector-head,.qpon-object-actions{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap}
+.qpon-objects-bar strong,.qpon-object-inspector-head strong{color:#ffce9d;flex:1;min-width:7ch;font-size:.9rem;overflow-wrap:anywhere}
+.qpon-object-panel .qpon-control{min-height:38px;padding:.26rem .54rem;font-size:.77rem}
+.qpon-object-info,.qpon-object-state,.qpon-object-settings small{margin:0;color:#e0e9fa;font-size:.78rem;line-height:1.4}
+.qpon-object-state:empty{display:none}
+.qpon-object-inspector{display:grid;gap:.36rem;border-block-start:1px solid #52637c;padding-block-start:.36rem}
+.qpon-object-settings{display:grid;gap:.45rem;max-height:min(32dvh,16rem);overflow-y:auto;overscroll-behavior:contain;padding:2px 1px}
+.qpon-object-settings label{display:grid;gap:.2rem;min-width:0;font-size:.75rem;color:#eef2f8}
+.qpon-object-visual{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.38rem}
+.qpon-object-panel .qpon-edit-select,.qpon-object-panel .qpon-edit-input{font-size:16px;width:100%;min-height:38px;padding:.24rem .42rem}
+.qpon-object-more summary{color:#ffce9d;cursor:pointer;font-size:.78rem;padding-block:.12rem}
+.qpon-object-actions{margin-top:.28rem}
+.qpon-object-active .qpon-object-target{outline:2px dashed #c45e16!important;outline-offset:0!important;cursor:pointer!important;scroll-margin-block-start:1em}
+.dark .qpon-object-active .qpon-object-target,#imageLightboxModal .qpon-object-active .qpon-object-target{outline-color:#ffb36b!important}
+:is(#addModal,#trashModal,#aiSettingsModal,#storesModal,#paymentModal,#legalModal,#studioModal,#adminUsersModal) .qpon-object-active h3.qpon-object-target{margin-left:2.25rem}
+.qpon-object-active label.qpon-object-target{outline-offset:-1px!important}
+.qpon-object-active .qpon-object-target[data-qpon-tone]{box-shadow:inset 0 0 0 2px var(--qpon-frame)!important}
+.qpon-object-active .qpon-object-target:hover,.qpon-object-active .qpon-object-target:focus-visible{outline-color:#1478a8!important;outline-offset:2px!important}
+.dark .qpon-object-active .qpon-object-target:hover,.dark .qpon-object-active .qpon-object-target:focus-visible{outline-color:#80d8ff!important}
+.qpon-object-active .qpon-object-selected.qpon-object-target{outline:3px dashed #1478a8!important;outline-offset:2px!important}
+.dark .qpon-object-active .qpon-object-selected.qpon-object-target{outline-color:#80d8ff!important}
+#addModal #modalTitle{padding-inline:2rem;overflow-wrap:anywhere}
+.dark #addModal input[type=date]{color-scheme:dark}
+#dataMenu .qpon-object-tools,#userMenuDropdown .qpon-object-tools{margin:.45rem}
+@media(max-width:520px){
+ .qpon-object-panel{padding:.44rem .48rem;gap:.36rem}
+ .qpon-object-panel .qpon-control{min-height:40px}
+ .qpon-object-settings{max-height:29dvh}
+}

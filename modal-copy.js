@@ -17,6 +17,7 @@ const addEdit = [
     ...addInputs.filter(([id])=>!['addCategory','addExp'].includes(id)).map(([id,label])=>hint(`${id}Hint`,`${label} · טקסט מנחה`,`#${id}`)),
     text('addImage','העלאת תמונה','button[onclick*="imageInput"]'),action('addRemoveImage','הסרת תמונה','removeCouponImage()'),
     text('addScanImage','סריקה חוזרת','button[onclick="scanCurrentImageWithAI()"].underline'),action('addNfc','כפתור NFC','startNFCScan()'),
+    text('addScanAgain','כפתור סריקה חוזרת','#aiScanBanner button'),
     action('addVerify','חיפוש חנויות בטופס','autoFillStoresWithAI()'),text('addSave','כפתור שמירה','button[type="submit"]'),close('addClose','addModal')
 ];
 const sections = {
@@ -41,6 +42,7 @@ const sections = {
     ]],
     dataMenu:['תפריט גיבוי ושחזור',[
         ...[['backupJson','כותרת גיבוי JSON','downloadJsonBackup()'],['backupText','כותרת ייצוא TXT','downloadTxtBackup()'],['backupImport','כותרת ייבוא','triggerUpload()'],['backupRescue','כותרת שחזור חירום','restoreFromLocalRescueBackup()']].map(([key,label,fn])=>text(key,label,`button[onclick="${fn}"] span:first-child`)),
+        ...[['backupJson','downloadJsonBackup()'],['backupText','downloadTxtBackup()'],['backupImport','triggerUpload()'],['backupRescue','restoreFromLocalRescueBackup()']].map(([key,fn])=>text(`${key}Desc`,'תיאור הפעולה',`button[onclick="${fn}"] span:nth-child(2)`,150)),
         text('rescueButton','כפתור שחזור חירום מהדף','#localRescueBanner button')
     ]],
     userMenuDropdown:['תפריט חשבון',[
@@ -70,7 +72,7 @@ const sections = {
         dynamic('paymentLookup','כפתור בדיקה כשאין התאמות','[data-qpon-text="paymentLookup"]','בדוק בחיפוש חי עם AI מול כל הארנק')
     ]],
     aiSettingsModal:['הגדרות AI',[
-        text('aiTitle','כותרת','h3'),text('aiProvider','תווית בחירת ספק','label[for="aiProviderSelect"]'),action('aiTest','כפתור בדיקת חיבור','testAiConnection()'),action('aiSave','כפתור שמירה במכשיר','saveAiConfig()'),
+        text('aiTitle','כותרת','h3'),...['Gemini','Groq','OpenRouter'].map((name)=>text(`aiKeyLabel${name}`,`תווית ${name}`,`label:has(+a[href*='${{Gemini:'aistudio.google.com',Groq:'console.groq.com',OpenRouter:'openrouter.ai'}[name]}'])`)),text('aiProvider','תווית בחירת ספק','label[for="aiProviderSelect"]'),action('aiTest','כפתור בדיקת חיבור','testAiConnection()'),action('aiSave','כפתור שמירה במכשיר','saveAiConfig()'),
         ...optionFields('provider','#aiProviderSelect',[['auto','אופן בחירה אוטומטי'],['gemini','Google Gemini'],['groq','Groq'],['openrouter','OpenRouter'],['free','ללא מפתח']]),
         ...[['Gemini','aistudio.google.com'],['Groq','console.groq.com'],['OpenRouter','openrouter.ai']].map(([k,host])=>text(`aiKeyLink${k}`,`כיתוב קישור ${k}`,`a[href*="${host}"]`)),close('aiClose','aiSettingsModal')
     ]],
@@ -108,23 +110,41 @@ const corners = {default:'ברירת מחדל',soft:'מעוגל',square:'פינ�
 const clean = (value,max) => typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' ').trim().slice(0,max) : '';
 const bare = value => value && typeof value === 'object' && !Array.isArray(value);
 const panels = Object.keys(sections);
-export function createModalCopy({canAdmin,openEditor}) {
-    const fields=new Map(), styleTargets=new Map(), launchers=[];
+export function createModalCopy({canAdmin,roleKnown,session,focusReturn}) {
+    const fields=new Map(), styleTargets=new Map(), contexts=new Map(), objects=new Map(), staticObjects=new WeakMap();
     const option = (value,label) => new Option(label,value);
+    const interactive='button,a[href],input,textarea,select,[onclick],summary';
+    const objectSelector=`${interactive},label,h1,h2,h3,h4,h5,h6,p,img,progress,output,span,[data-qpon-text],:has(>#batchAiBar),#imagePreview`;
+    const groups={
+        storesModal:['aiStoreAdviceBox','storeListContent'],paymentModal:['interceptionResult','interceptionMetaHint'],
+        trashModal:['trashListContent'],adminUsersModal:['adminUsersList'],studioModal:['studioCatList'],legalModal:['legalBody']
+    };
+    const groupKinds={button:'פעולה ברשימה',a:'קישור ברשימה',input:'שדה ברשימה',textarea:'שדה ברשימה',select:'תפריט בחירה ברשימה',label:'תווית ברשימה',img:'תמונה ברשימה',p:'טקסט ברשימה',span:'טקסט ברשימה',h3:'כותרת ברשימה',h4:'כותרת ברשימה',div:'רכיב ברשימה'};
     let deployed={}, draft={}, deployedStyles={}, draftStyles={}, previewOn=false, fileReady=false, editorRefresh=null;
+    let direct=null, roleNotice=null, savedUid=null, savedCopy={}, savedStyles={}, savedSource=null, sourceText=null;
+    const groupFor=(id,node)=>groups[id]?.find(name=>document.getElementById(name)?.contains(node));
+    function candidates(wrapper) {
+        return [...wrapper.querySelectorAll(objectSelector)].filter(node=>{
+            if(!(node instanceof HTMLElement)||node.matches('input[type=hidden],input[type=file]')||node.closest('.qpon-object-tools,[aria-hidden="true"]'))return false;
+            const parentAction=node.parentElement?.closest(interactive);
+            if(parentAction && wrapper.contains(parentAction))return false;
+            if(node.matches('span'))return !node.parentElement?.closest('p,h1,h2,h3,h4,h5,h6,label,span') && !!node.textContent.trim();
+            return true;
+        });
+    }
+    const kindLabel=node=>({button:'כפתור',a:'קישור',input:'שדה בטופס',textarea:'שדה טקסט',select:'תפריט בחירה',label:'תווית שדה',img:'תמונה',p:'פסקה',span:'טקסט',progress:'מד התקדמות',output:'חיווי',h1:'כותרת',h2:'כותרת',h3:'כותרת',h4:'כותרת'})[node.localName]||'רכיב בחלון';
+    function objectKey(id,node) {
+        const stat=staticObjects.get(node);
+        if(stat)return stat;
+        const group=groupFor(id,node);
+        const key=group && `object.${id}.${group}.${node.localName}`;
+        return objects.has(key)?key:null;
+    }
     for (const [id,[label,definitions]] of Object.entries(sections)) {
         const root=document.getElementById(id);
         const wrapper=modalIds.includes(id) ? root?.children[1] : root || document;
         if (!wrapper) continue;
         if (styleIds.includes(id) && id!=='voucherCard') styleTargets.set(id,(['authOverlay','approvalOverlay'].includes(id) ? wrapper.firstElementChild : wrapper) || wrapper);
-        if (modalIds.includes(id)) {
-            wrapper.dataset.qponCopyPanel=id;
-            const row=document.createElement('div'); row.className='qpon-context-row'; row.hidden=true;
-            const launcher=document.createElement('button'); launcher.type='button'; launcher.className='qpon-control qpon-orange qpon-context-launch';
-            launcher.textContent='✎ עריכה חיה'; launcher.setAttribute('aria-label',`עריכה חיה: ${label}`); launcher.setAttribute('aria-haspopup','dialog');
-            launcher.onclick=()=>{if(canAdmin())openEditor(id);};
-            row.append(launcher); wrapper.prepend(row); launchers.push(row);
-        }
         for (const [key,name,sel,kind,max,fallback] of definitions) {
             if (kind==='dynamic') {fields.set(key,{id,name,kind,max,original:fallback,sel});continue;}
             const node=wrapper.querySelector(sel) || (id==='dataMenu' || id==='selectionBar' ? document.querySelector(sel) : null);
@@ -135,6 +155,44 @@ export function createModalCopy({canAdmin,openEditor}) {
             if (original===null) continue;
             fields.set(key,{id,name,kind,max,original,node,rawNode,baseline:rawNode?.textContent});
         }
+        // Do not add editing to the auth or approval gates. The site-wide editor is unchanged.
+        if (!modalIds.includes(id) && !['dataMenu','userMenuDropdown'].includes(id))continue;
+        for(const name of groups[id]||[]) for(const [tag,caption] of Object.entries(groupKinds))
+            objects.set(`object.${id}.${name}.${tag}`,{id,label:caption,group:true});
+        const used=new Map();
+        for(const node of candidates(wrapper)) {
+            if(groupFor(id,node) && !node.matches('[data-qpon-text]'))continue;
+            const bound=[...fields].find(([,f])=>f.id===id && (f.node===node || (f.node && node.matches(interactive) && node.contains(f.node)) || (f.kind==='dynamic' && node.matches(f.sel))));
+            const path=[];
+            for(let el=node;el!==wrapper;el=el.parentElement)path.unshift([...el.parentElement.children].indexOf(el));
+            const safeName=node.id || (node.matches('label[for]') ? `label-${node.htmlFor}` : bound?.[0]) || `${node.localName}-${path.join('-')}`;
+            const n=used.get(safeName)||0;used.set(safeName,n+1);
+            const key=`object.${id}.${safeName}${n?`-${n}`:''}`;
+            staticObjects.set(node,key);
+            objects.set(key,{id,node,label:bound?.[1].name||kindLabel(node)});
+            // These nodes are authored UI labels. Do not expose form values, status messages or row data as editable copy.
+            if(!bound && node.matches('button,a[href],label,h1,h2,h3,h4,h5,h6,p') && !node.id && !node.closest('#legalBody') && !node.matches('[role=status]')) {
+                const rawNode=[...node.childNodes].find(n=>n.nodeType===Node.TEXT_NODE && n.textContent.trim());
+                if(rawNode && (node.children.length===0 || [...node.children].every(child=>child.matches('i,svg,input')))) {
+                    const baseline=rawNode.textContent;
+                    fields.set(`${key}.copy`,{id,name:kindLabel(node),kind:'text',max:node.matches('p')?210:100,original:baseline.trim(),node,rawNode,baseline});
+                }
+            }
+        }
+        wrapper.dataset.qponCopyPanel=id;
+        const region=document.createElement('div');region.className='qpon-object-tools';
+        const launcher=directButton('✎ עריכה לפי רכיב',()=>startDirect(id),'qpon-control qpon-orange qpon-object-launch');
+        launcher.hidden=true;launcher.setAttribute('aria-label',`עריכה לפי רכיב: ${label}`);launcher.setAttribute('aria-expanded','false');launcher.setAttribute('aria-controls',`qpon-direct-${id}`);
+        region.append(launcher);
+        if(id==='addModal') {
+            roleNotice=document.createElement('p');roleNotice.className='qpon-add-state';roleNotice.setAttribute('role','status');roleNotice.hidden=true;region.append(roleNotice);
+            wrapper.querySelector('#modalTitle').after(region);
+        } else if(modalIds.includes(id)) {
+            let anchor=wrapper.querySelector('h3,h2') || (id==='imageLightboxModal'?wrapper.querySelector('button'):null);
+            while(anchor && anchor.parentElement!==wrapper)anchor=anchor.parentElement;
+            if(anchor)anchor.after(region);else wrapper.prepend(region);
+        } else wrapper.prepend(region);
+        contexts.set(id,{root,wrapper,region,launcher, label});
     }
     const cardRoot=document.getElementById('couponsContainer');
     if (cardRoot) styleTargets.set('voucherCard',cardRoot);
@@ -146,15 +204,15 @@ export function createModalCopy({canAdmin,openEditor}) {
         }
         return result;
     };
-    const normalizeStyles = input => {
+    const normalizeStyles = (input,keepDefault=false) => {
         const result={};
         if(!bare(input)) return result;
-        for (const key of styleIds) {
+        for (const key of [...styleIds,...objects.keys()]) {
             const entry=Object.hasOwn(input,key) ? input[key] : null;
             if(!bare(entry)) continue;
             const style={};
-            if(typeof entry.tone==='string' && entry.tone!=='default' && Object.hasOwn(tones,entry.tone)) style.tone=entry.tone;
-            if(typeof entry.corner==='string' && entry.corner!=='default' && Object.hasOwn(corners,entry.corner)) style.corner=entry.corner;
+            if(typeof entry.tone==='string' && (keepDefault || entry.tone!=='default') && Object.hasOwn(tones,entry.tone)) style.tone=entry.tone;
+            if(typeof entry.corner==='string' && (keepDefault || entry.corner!=='default') && Object.hasOwn(corners,entry.corner)) style.corner=entry.corner;
             if(Object.keys(style).length) result[key]=style;
         }
         return result;
@@ -162,12 +220,13 @@ export function createModalCopy({canAdmin,openEditor}) {
     function applyAppearance(node, style) {
         for(const key of ['tone','corner']) {
             const attr=`data-qpon-${key}`;
-            if(style?.[key] && style[key]!=='default') node.setAttribute(attr,style[key]); else node.removeAttribute(attr);
+            if(style?.[key] && style[key]!=='default') {if(node.getAttribute(attr)!==style[key])node.setAttribute(attr,style[key]);} else if(node.hasAttribute(attr))node.removeAttribute(attr);
         }
     }
     let previewCopy={}, previewStyles={};
-    const selectedCopy=()=>previewOn && canAdmin() ? previewCopy : deployed;
-    const selectedStyles=()=>previewOn && canAdmin() ? previewStyles : deployedStyles;
+    const mergeStyles=(base,overrides)=>Object.fromEntries([...new Set([...Object.keys(base),...Object.keys(overrides)])].map(key=>[key,{...base[key],...overrides[key]}]));
+    const selectedCopy=()=>!canAdmin() ? deployed : direct ? {...deployed,...direct.copy} : previewOn ? {...previewCopy,...savedCopy} : {...deployed,...savedCopy};
+    const selectedStyles=()=>!canAdmin() ? deployedStyles : direct ? mergeStyles(deployedStyles,direct.styles) : previewOn ? mergeStyles(previewStyles,savedStyles) : mergeStyles(deployedStyles,savedStyles);
     function apply(id, subtree=document) {
         const config=selectedCopy();
         for (const [key,f] of fields) {
@@ -188,10 +247,284 @@ export function createModalCopy({canAdmin,openEditor}) {
         }
         const appearance=selectedStyles();
         if(subtree===document) for (const [key,node] of styleTargets) if(!id || id===key) applyAppearance(node,appearance[key]);
+        for(const [key,obj] of objects) {
+            if(id && obj.id!==id)continue;
+            if(obj.node && subtree===document && obj.node.isConnected)applyAppearance(obj.node,appearance[key]);
+        }
+        for(const [context,ctx] of contexts) {
+            if(id && context!==id)continue;
+            for(const name of groups[context]||[]) {
+                const container=document.getElementById(name);
+                if(!container)continue;
+                for(const node of candidates(container)) if(!staticObjects.has(node))applyAppearance(node,appearance[objectKey(context,node)]);
+            }
+        }
     }
-    function refreshAccess() { for(const row of launchers) row.hidden=!canAdmin(); }
+    const currentUid=()=>canAdmin()?session():null;
+    const privateKey=uid=>`qpon.presentation.objects.v1:${uid}`;
+    const previousKey=uid=>`qpon.presentation.add.v1:${uid}`;
+    function normalizeLocal(value) {
+        if(!bare(value)) return {};
+        return Object.fromEntries([...fields].flatMap(([key,f])=>{
+            const text=clean(Object.hasOwn(value,key)?value[key]:undefined,f.max);
+            return text && text!==(deployed[key] ?? f.original) && (f.kind!=='count' || text.includes('{count}')) ? [[key,text]] : [];
+        }));
+    }
+    const readLocal=uid=>localStorage.getItem(privateKey(uid)) ?? localStorage.getItem(previousKey(uid));
+    function readSaved(force=false) {
+        const uid=currentUid();
+        if(uid===savedUid && !force) return;
+        savedUid=uid;savedCopy={};savedStyles={};savedSource=null;
+        if(!uid)return;
+        try {
+            const source=savedSource=readLocal(uid);
+            if(!source || source.length>128000)return;
+            const record=JSON.parse(source);
+            savedCopy=normalizeLocal(record.copy);
+            savedStyles=normalizeStyles(record.appearance,true);
+        } catch (_) {}
+    }
+    function refreshAccess(problem='') {
+        const uid=currentUid();
+        if(direct && uid!==direct.uid)cancelDirect(false);
+        readSaved();
+        for(const [id,ctx] of contexts) ctx.launcher.hidden=!uid || direct?.id===id;
+        if(roleNotice) {
+            roleNotice.hidden=!!uid || !session() || roleKnown();
+            roleNotice.textContent=problem==='denied'?'בדיקת הרשאת העריכה נדחתה. הפרטים נמצאים בתפריט החשבון.' : problem==='unavailable'?'הרשאת העריכה לא אומתה. אפשר לנסות שוב בתפריט החשבון.' : 'בודק הרשאת עריכה חיה…';
+        }
+        apply();
+    }
     function resetDraft() {draft={...deployed};draftStyles=structuredClone(deployedStyles);}
-    function leave() { previewOn=false;resetDraft();editorRefresh=null;apply();refreshAccess(); }
+    function leave() { cancelDirect(false);previewOn=false;resetDraft();editorRefresh=null;refreshAccess(); }
+    function directButton(label,fn,className='qpon-control') {
+        const button=document.createElement('button');button.type='button';button.className=className;button.textContent=label;button.addEventListener('click',fn);return button;
+    }
+    function fieldsFor(current,node) {
+        return [...fields].filter(([,f])=>{
+            if(f.id!==current.id) return false;
+            if(f.kind==='add'||f.kind==='edit') return node===f.node && f.kind===(f.node.dataset.qponAddMode||'add');
+            if(f.kind==='dynamic') return node.matches(f.sel) || (!!node.matches('button,a,[onclick]') && !!node.querySelector(f.sel));
+            if(f.node?.tagName==='OPTION') return f.node.closest('select')===node;
+            return f.node===node || (!!node.matches('button,a,[onclick],label') && node.contains(f.node));
+        });
+    }
+    function markObjects(current) {
+        if(direct!==current) return;
+        if(!current.ctx.root.getClientRects().length || currentUid()!==current.uid){cancelDirect(false);return;}
+        const visible=new Set(candidates(current.ctx.wrapper).filter(node=>{
+            const css=getComputedStyle(node);
+            return node.getClientRects().length && css.visibility==='visible' && !node.closest('[hidden],[aria-hidden="true"],.qpon-object-tools');
+        }));
+        for(const [node,old] of current.marked) if(!visible.has(node)) {unmark(node,old);current.marked.delete(node);}
+        for(const node of visible) {
+            if(current.marked.has(node))continue;
+            const old=['tabindex','aria-label','role','aria-keyshortcuts'].map(a=>[a,node.getAttribute(a)]);
+            current.marked.set(node,old);
+            const key=objectKey(current.id,node);
+            const [entry]=fieldsFor(current,node);
+            const label=entry?.[1].name || objects.get(key)?.label || kindLabel(node);
+            node.tabIndex=0;
+            if(!node.matches('button,a[href]') && !node.querySelector('input,button,a,select,textarea'))node.setAttribute('role','button');
+            node.setAttribute('aria-label',`עריכת רכיב: ${label}`);
+            node.setAttribute('aria-keyshortcuts','Enter Space');
+            node.classList.add('qpon-object-target');
+        }
+        if(current.selected && !visible.has(current.selected))current.clearSelection(false);
+        const appearance=selectedStyles();
+        for(const node of visible) applyAppearance(node,appearance[objectKey(current.id,node)]);
+    }
+    function unmark(node,attrs){
+        node.classList.remove('qpon-object-target','qpon-object-selected');
+        for(const [name,value] of attrs) {if(value===null)node.removeAttribute(name);else node.setAttribute(name,value);}
+    }
+    function cancelDirect(restoreFocus=false,id) {
+        if(!direct || (id && id!==direct.id))return false;
+        const current=direct;direct=null;
+        current.observer.disconnect();cancelAnimationFrame(current.frame);
+        for(const [node,attrs] of current.marked)unmark(node,attrs);
+        current.ctx.wrapper.classList.remove('qpon-object-active');
+        current.panel.remove();
+        current.ctx.launcher.hidden=!currentUid();current.ctx.launcher.setAttribute('aria-expanded','false');
+        apply(current.id);
+        if(restoreFocus) {
+            const {backTo,ctx}=current;
+            (backTo?.isConnected && backTo.getClientRects().length ? backTo : ctx.launcher).focus({preventScroll:true});
+        }
+        return current.id;
+    }
+    function startDirect(id) {
+        const uid=currentUid(),ctx=contexts.get(id);
+        if(!uid || !ctx || direct || !ctx.root.getClientRects().length)return;
+        readSaved(true);
+        const panel=document.createElement('section');panel.id=`qpon-direct-${id}`;panel.className='qpon-object-panel';panel.setAttribute('aria-label','עריכה ישירה בחלון');
+        const bar=document.createElement('div');bar.className='qpon-objects-bar';
+        const heading=document.createElement('strong');heading.textContent='עריכה לפי רכיב';
+        const exit=directButton('ביטול',()=>cancelDirect(true));exit.setAttribute('aria-label','בטל עריכה בלי לשמור');
+        const save=directButton('שמור וסיים',saveAll,'qpon-control qpon-orange');
+        bar.append(heading,save,exit);
+        const info=document.createElement('p');info.className='qpon-object-info';info.textContent='לחץ על רכיב במסגרת מקווקוות כדי לערוך אותו.';
+        const inspector=document.createElement('div');inspector.className='qpon-object-inspector';inspector.hidden=true;
+        const state=document.createElement('p');state.className='qpon-object-state';state.setAttribute('role','status');
+        const options=document.createElement('details');options.className='qpon-object-more';
+        const summary=document.createElement('summary');summary.textContent='מסגרת החלון, איפוס וייצוא';options.append(summary);
+        const actions=document.createElement('div');actions.className='qpon-object-actions';
+        const windowStyle=directButton('מסגרת החלון',()=>inspect(null));
+        const reset=directButton('חזור למה שפורסם בחלון',resetWindow);
+        const publish=directButton('ייצוא לפרסום באתר',exportAll);
+        actions.append(windowStyle,reset,publish);options.append(actions);
+        panel.append(bar,info);
+        if(id==='studioModal') {
+            const tabs=document.createElement('select');tabs.className='qpon-edit-select';tabs.setAttribute('aria-label','תוכן מוצג בסטודיו');
+            for(const [key,name] of [['texts','טקסטים'],['cats','קטגוריות'],['theme','צבעים ולוגו'],['layout','תצוגה']]) {
+                tabs.append(option(key,name));
+                if(!document.getElementById(`studioTab${key[0].toUpperCase()+key.slice(1)}`)?.classList.contains('hidden'))tabs.value=key;
+            }
+            tabs.addEventListener('change',()=>{
+                if(!valid())return;
+                current.clearSelection(false);
+                window.switchStudioTab(tabs.value,ctx.wrapper.querySelector(`.studio-tab[onclick*="'${tabs.value}'"]`));
+                queue();
+            });
+            panel.append(tabs);
+        }
+        panel.append(inspector,state,options);
+        const backTo=focusReturn?.();
+        const current={id,uid,ctx,panel,marked:new Map(),selected:null,backTo:ctx.wrapper.contains(backTo)?backTo:null,baseline:savedSource,copy:{...savedCopy},styles:structuredClone(savedStyles),observer:null,frame:0,inspect,clearSelection};
+        const valid=()=>direct===current && currentUid()===uid;
+        const say=message=>state.textContent=message;
+        const queue=()=>{if(direct===current && !current.frame)current.frame=requestAnimationFrame(()=>{current.frame=0;markObjects(current);});};
+        function clearSelection(restore=true) {
+            const last=current.selected;
+            last?.classList.remove('qpon-object-selected');current.selected=null;
+            inspector.replaceChildren();inspector.hidden=true;info.hidden=false;
+            if(restore)(last?.isConnected?last:save).focus({preventScroll:true});
+        }
+        function inspect(node) {
+            if(!valid())return;
+            clearSelection(false);options.open=false;overrideValidity.clear();say('');
+            const key=node ? objectKey(id,node) : id;
+            const entries=node ? fieldsFor(current,node) : [];
+            const reason=node ? entries[0]?.[1].name || objects.get(key)?.label || kindLabel(node) : 'מסגרת החלון';
+            current.selected=node;node?.classList.add('qpon-object-selected');
+            const head=document.createElement('div');head.className='qpon-object-inspector-head';
+            const title=document.createElement('strong');title.textContent=reason;title.tabIndex=-1;
+            head.append(title,directButton('חזרה לרכיבים',()=>clearSelection()));inspector.append(head);
+            const settings=document.createElement('div');settings.className='qpon-object-settings';
+            for(const [copyKey,f] of entries) {
+                const input=document.createElement('input');input.type='text';input.dir='auto';input.autocomplete='off';input.className='qpon-edit-input';input.maxLength=f.max;
+                input.value=current.copy[copyKey] ?? deployed[copyKey] ?? f.original;
+                input.placeholder=deployed[copyKey] ?? f.original;
+                input.addEventListener('input',()=>{
+                    if(!valid())return;
+                    const value=clean(input.value,f.max);
+                    if(f.kind==='count' && value && !value.includes('{count}')) {
+                        input.setAttribute('aria-invalid','true');overrideValidity.add(copyKey);say('בתווית זו חייב להופיע {count}.');return;
+                    }
+                    input.removeAttribute('aria-invalid');overrideValidity.delete(copyKey);say('');
+                    if(value && value!==(deployed[copyKey] ?? f.original))current.copy[copyKey]=value;else delete current.copy[copyKey];
+                    apply(id);queue();
+                });
+                const caption=f.kind==='placeholder'?'טקסט מנחה (לא הערך בשדה)':f.kind==='count'?'תווית הכוללת {count}':f.kind==='aria-label'||f.kind==='alt'?'תווית נגישות':entries.length===1?'הטקסט שיוצג':f.name;
+                settings.append(field(caption,input));
+            }
+            if(key) {
+                const visual=document.createElement('div');visual.className='qpon-object-visual';
+                for(const [part,label,choices] of [['tone','גוון המסגרת',tones],['corner','פינות המסגרת',corners]]) {
+                    const select=document.createElement('select');select.className='qpon-edit-select';
+                    select.append(option('@published','כמו באתר'),...Object.entries(choices).map(([k,v])=>option(k,v)));
+                    select.value=current.styles[key]?.[part] || '@published';
+                    select.addEventListener('change',()=>{
+                        if(!valid())return;
+                        const spec={...current.styles[key]};
+                        if(select.value==='@published')delete spec[part];else spec[part]=select.value;
+                        if(Object.keys(spec).length)current.styles[key]=spec;else delete current.styles[key];
+                        apply(id);queue();
+                    });
+                    visual.append(field(label,select));
+                }
+                settings.append(visual);
+            }
+            if(node && !entries.length) {
+                const note=document.createElement('small');note.textContent=key?(objects.get(key)?.group?'המראה חל על כל הרכיבים מאותו סוג ברשימה. הערכים עצמם אינם משתנים.':'אפשר לשנות מראה. ערכי טופס, נתוני הארנק ותוכן שמתעדכן אוטומטית לא נערכים כאן.'):'הרכיב מציג נתונים זמניים. אפשר לבחור את המראה של החלון, אך הנתונים עצמם אינם ניתנים לעריכה כאן.';
+                settings.prepend(note);
+            }
+            inspector.append(settings);inspector.hidden=false;info.hidden=true;
+            title.focus({preventScroll:true});
+        }
+        function field(caption,control){const label=document.createElement('label');const span=document.createElement('span');span.textContent=caption;label.append(span,control);return label;}
+        const overrideValidity=new Set();
+        function resetWindow() {
+            if(!valid())return;
+            for(const [key,f] of fields)if(f.id===id)delete current.copy[key];
+            for(const key of Object.keys(current.styles))if(key===id || objects.get(key)?.id===id)delete current.styles[key];
+            overrideValidity.clear();clearSelection(false);apply(id);queue();say('החלון חזר למראה שפורסם. לשמירה בדפדפן, לחץ על ״שמור וסיים״.');
+        }
+        function saveAll() {
+            if(!valid() || overrideValidity.size)return;
+            try {
+                if(readLocal(uid)!==current.baseline){say('עיצוב אחר נשמר בכרטיסייה נוספת. כדי לא לדרוס אותו, בטל, פתח מחדש והחל את השינויים הרצויים.');return;}
+                const record=JSON.stringify({copy:normalizeLocal(current.copy),appearance:normalizeStyles(current.styles,true)});
+                if(new TextEncoder().encode(record).length>128000){say('קובץ העיצוב גדול מדי לשמירה. קצר את הטקסט ונסה שוב.');return;}
+                localStorage.setItem(privateKey(uid),record);
+            }
+            catch (_) {say('הדפדפן חסם את השמירה. השינויים עדיין פתוחים כאן.');return;}
+            savedUid=null;readSaved();cancelDirect(true);
+        }
+        async function exportAll() {
+            if(!valid() || overrideValidity.size || !confirm('לייצא רק תוויות ומראה? אל תכלול קודים או פרטים אישיים בטקסט שמפרסמים.'))return;
+            publish.disabled=true;
+            try {
+                const res=await fetch(new URL('./dialog-copy.json',import.meta.url),{cache:'no-store',redirect:'error'});
+                if(!res.ok || sourceText===null)throw Error('unavailable');
+                const latest=await res.text();
+                if(!valid())return;
+                if(latest!==sourceText){say('הקובץ באתר השתנה. שמור בדפדפן, רענן ונסה שוב כדי לא לדרוס עדכון.');return;}
+                const config={version:1,copy:{...deployed,...normalizeLocal(current.copy)},appearance:normalizeStyles(mergeStyles(deployedStyles,current.styles))};
+                if(new TextEncoder().encode(JSON.stringify(config,null,2)+'\n').length>128000){say('קובץ העיצוב גדול מדי לפרסום. קצר את הטקסט ונסה שוב.');return;}
+                downloadConfig(config);
+                say('הקובץ ירד. החלף רק את dialog-copy.json ב-GitHub Pages כדי לפרסם.');
+            } catch (_) {if(valid())say('לא ניתן לאמת את הקובץ באתר. אפשר לשמור בדפדפן בלי לפרסם.');}
+            finally {publish.disabled=false;}
+        }
+        direct=current;ctx.region.append(panel);ctx.launcher.hidden=true;ctx.launcher.setAttribute('aria-expanded','true');ctx.wrapper.classList.add('qpon-object-active');
+        current.observer=new MutationObserver(queue);
+        current.observer.observe(ctx.root,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','style']});
+        apply(id);markObjects(current);save.focus({preventScroll:true});
+    }
+    function hit(event) {
+        if(!direct || !(event.target instanceof Element) || event.target.closest('.qpon-object-tools'))return null;
+        const node=event.target.closest('.qpon-object-target');
+        return direct.marked.has(node)?node:null;
+    }
+    function capture(event) {
+        const current=direct;
+        if(!current || !(event.target instanceof Element))return;
+        if(event.type==='keydown' && event.key==='Tab') {
+            const focusable=[...current.ctx.wrapper.querySelectorAll('.qpon-object-target,.qpon-object-tools button,.qpon-object-tools input,.qpon-object-tools select,.qpon-object-tools summary')].filter(node=>!node.disabled && node.getClientRects().length && !node.closest('[hidden]'));
+            const active=document.activeElement;
+            if(focusable.length && (!current.ctx.wrapper.contains(active) || (event.shiftKey?active===focusable[0]:active===focusable.at(-1)))) {
+                event.preventDefault();event.stopImmediatePropagation();(event.shiftKey?focusable.at(-1):focusable[0]).focus();
+            }
+            return;
+        }
+        if(event.target.closest('.qpon-object-tools') && current.ctx.wrapper.contains(event.target))return;
+        if(event.type==='keydown' && event.key==='Escape') return;
+        const node=hit(event), inside=current.ctx.root.contains(event.target);
+        if(!inside && !['click','pointerdown','mousedown','touchstart','submit'].includes(event.type))return;
+        if(event.type==='keydown' && !node)return;
+        if(event.type==='keydown' && node && !['Enter',' '].includes(event.key) && !node.matches('input,textarea,select'))return;
+        event.stopImmediatePropagation();
+        if(event.cancelable && !['touchstart','touchend'].includes(event.type))event.preventDefault();
+        if((event.type==='click'||(event.type==='keydown' && ['Enter',' '].includes(event.key))||(event.type==='pointerup' && node?.matches(':disabled'))) && node)current.inspect(node);
+        else if(event.type==='click' && event.target===current.ctx.wrapper)current.inspect(null);
+    }
+    for(const type of ['click','auxclick','dblclick','contextmenu','mousedown','mouseup','pointerdown','pointerup','touchstart','touchend','keydown','beforeinput','submit'])
+        document.addEventListener(type,capture,{capture:true,passive:false});
+    function downloadConfig(config) {
+        const data=new Blob([JSON.stringify(config,null,2)+'\n'],{type:'application/json'});
+        const href=URL.createObjectURL(data);const a=document.createElement('a');a.download='dialog-copy.json';a.href=href;(direct?.panel ?? document.body).append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),5000);
+    }
     fetch(new URL('./dialog-copy.json',import.meta.url),{cache:'no-cache',redirect:'error'})
         .then(async res=>{
             if(!res.ok) throw Error('not available');
@@ -199,7 +532,7 @@ export function createModalCopy({canAdmin,openEditor}) {
             if(new TextEncoder().encode(raw).length>128000) throw Error('too large');
             const parsed=JSON.parse(raw);
             if(parsed?.version!==1 || !bare(parsed.copy) || (parsed.appearance!==undefined && !bare(parsed.appearance))) throw Error('invalid schema');
-            deployed=normalize(parsed.copy); deployedStyles=normalizeStyles(parsed.appearance); resetDraft();fileReady=true;apply();
+            deployed=normalize(parsed.copy); deployedStyles=normalizeStyles(parsed.appearance); sourceText=raw;resetDraft();fileReady=true;savedUid=null;readSaved();apply();
         }).catch(()=>{}).finally(()=>editorRefresh?.());
     function render(id, panel, preview, {previewHere, switchToDesign, sectionChanged}) {
         const active=panels.includes(id)?id:'addModal';
@@ -267,8 +600,7 @@ export function createModalCopy({canAdmin,openEditor}) {
             if(!fileReady)return;
             if(invalid()){hint.textContent='בתווית מספר החנויות חייב להופיע {count}.';return;}
             if(!confirm('הקובץ מיועד לפרסום ב-GitHub Pages. ודא שאין בו קודים, כתובות דוא״ל או פרטים אישיים. להוריד?'))return;
-            const data=new Blob([JSON.stringify({version:1,copy:normalize(draft),appearance:normalizeStyles(draftStyles)},null,2)+'\n'],{type:'application/json'});
-            const href=URL.createObjectURL(data);const a=document.createElement('a');a.download='dialog-copy.json';a.href=href;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),5000);
+            downloadConfig({version:1,copy:normalize(draft),appearance:normalizeStyles(draftStyles)});
         });
         const resetAll=action('בטל טיוטה וחזור לגרסת האתר',()=>{if(confirm('לוותר על כל הטיוטות בלשונית הזו ולחזור לגרסה שנטענה מהאתר?')){leave();render(active,panel,preview,{previewHere,switchToDesign,sectionChanged});}});
         baselineControls.push(here,download,resetAll);
@@ -280,5 +612,5 @@ export function createModalCopy({canAdmin,openEditor}) {
         editorRefresh=()=>{if(download.isConnected)availability();};
         panel.append(mobileSample,hint,here,undo,download,resetAll);availability();
     }
-    return {apply,refreshAccess,leave,render,clearRender:()=>{editorRefresh=null;}};
+    return {apply,refreshAccess,leave,render,cancelDirect,clearRender:()=>{editorRefresh=null;}};
 }

@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="qpon-release" content="live-editor-presentation-2026-12-17">
+    <meta name="qpon-release" content="4.2.1-object-live-3">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Qpon-M - הארנק החכם</title>
 
@@ -24,7 +24,7 @@
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js">
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js">
 
-    <link rel="stylesheet" href="./live-editor.css">
+    <link rel="stylesheet" href="./live-editor.css?v=object-live-3">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -428,7 +428,7 @@
         <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('addModal')"></div>
         <div class="relative w-full bg-white dark:bg-[#1e293b] rounded-t-3xl md:rounded-3xl p-6 shadow-2xl border border-gray-100 dark:border-gray-700 md:max-w-lg modal-scrollable">
             <div class="w-12 h-1.5 bg-gray-300 dark:bg-gray-600 rounded-full mx-auto mb-4 md:hidden"></div>
-            <button onclick="closeModal('addModal')" class="hidden md:flex absolute top-4 left-4 w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-700 items-center justify-center hover:bg-gray-200 dark:hover:bg-gray-600 transition">
+            <button type="button" aria-label="סגור" onclick="closeModal('addModal')" class="flex absolute top-4 left-4 w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-700 items-center justify-center hover:bg-gray-200 dark:hover:bg-gray-600 transition">
                 <i class="fas fa-times text-gray-500 dark:text-gray-300"></i>
             </button>
 
@@ -735,7 +735,7 @@
     </div>
 
     <script type="module">
-        import { createEditor, normalizeDesign, designDefaults } from "./live-editor.js";
+        import { createEditor, normalizeDesign, designDefaults } from "./live-editor.js?v=object-live-3";
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
         import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
         import {
@@ -1935,7 +1935,7 @@ body.light { background: ${theme.bgLight} !important; }
                 clearTimeout(backRearmTimer);
                 backExitArmedUntil = 0;
 
-                const modalIds = ['imageLightboxModal', 'addModal', 'storesModal', 'paymentModal', 'aiSettingsModal', 'trashModal', 'studioModal', 'adminUsersModal', 'legalModal'];
+                const modalIds = ['imageLightboxModal', 'addModal', 'storesModal', 'paymentModal', 'aiSettingsModal', 'batchAiModal', 'trashModal', 'studioModal', 'adminUsersModal', 'legalModal'];
                 for (const mid of modalIds) {
                     const el = document.getElementById(mid);
                     if (el && !el.classList.contains('hidden')) {
@@ -1992,6 +1992,7 @@ body.light { background: ${theme.bgLight} !important; }
         window.closeModal = (id, fromBack = false) => {
             const el = document.getElementById(id);
             if (!el) return;
+            liveEditor?.cancelDirect(false, id);
             const wasOpen = !el.classList.contains('hidden');
             el.classList.add('hidden');
             if (wasOpen && id === 'studioModal' && !document.getElementById('studioButton').hidden) document.getElementById('studioButton').focus();
@@ -2022,7 +2023,7 @@ body.light { background: ${theme.bgLight} !important; }
 
         function init() {
             liveEditor = createEditor({
-                canAdmin: () => isAdmin, session: () => user?.uid, canPersonal: ownsStudio,
+                canAdmin: () => isAdmin, roleKnown: () => roleKnown, session: () => user?.uid, canPersonal: ownsStudio,
                 openStudio: () => window.openStudioModal(), closeStudio: () => window.closeModal('studioModal'),
                 getPersonal: getSiteConfig, setPersonal: mutateSiteConfig,
                 editVoucher: id => window.openEditModal(id), newVoucher: () => window.openAddModal(),
@@ -2055,6 +2056,7 @@ body.light { background: ${theme.bgLight} !important; }
             });
 
             document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && liveEditor.cancelDirect(true)) { e.preventDefault(); return; }
                 if (liveEditor.nativeOpen()) return;
                 const studio = document.getElementById('studioModal');
                 if (e.key === 'Tab' && !studio.classList.contains('hidden')) {
@@ -2128,6 +2130,7 @@ body.light { background: ${theme.bgLight} !important; }
                     : roleFailure === 'permission-denied' ? 'השרת דחה את בדיקת הרשאת הניהול'
                     : roleFailure || timedOut ? 'בדיקת הרשאת הניהול לא הושלמה' : 'בודק הרשאת ניהול…';
                 roleRetry.classList.toggle('hidden', roleKnown || !(roleFailure || timedOut));
+                liveEditor.refreshAdmin(roleFailure === 'permission-denied' ? 'denied' : roleFailure || timedOut ? 'unavailable' : '');
                 if (!accessKnown) {
                     present(accessFailure === 'permission-denied' ? 'denied' : accessFailure || timedOut ? 'offline' : 'loading');
                     return;
@@ -4068,7 +4071,7 @@ body.light { background: ${theme.bgLight} !important; }
         let deferredPrompt;
         window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; document.getElementById('installBtn').classList.remove('hidden'); });
         window.installPWA = async () => { if (deferredPrompt) { deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; } };
-        if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).catch(() => {});
 
         init();
     </script>

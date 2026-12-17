@@ -1,4 +1,4 @@
-import {createModalCopy} from './modal-copy.js';
+import {createModalCopy} from './modal-copy.js?v=object-live-3';
 
 const textFields = {
     appName:['שם האתר',40,'Qpon-M'],
@@ -92,7 +92,7 @@ export function createEditor(api) {
         el('footer',{className:'qpon-editor-footer'},status,el('div',{className:'qpon-editor-actions'},reloadButton,publishButton))
     );
     document.body.append(adminDialog,privateDialog);
-    const copy=createModalCopy({canAdmin:api.canAdmin,openEditor:openPublic});
+    const copy=createModalCopy({canAdmin:api.canAdmin,roleKnown:api.roleKnown,session:api.session,focusReturn:()=>priorField});
     let priorField=null;
     document.addEventListener('focusin', event=>{
         const field=event.target;
@@ -286,6 +286,11 @@ export function createEditor(api) {
         returnFocus=null;
     });
     function onBack() {
+        const context=copy.cancelDirect(true);
+        if (context) {
+            try { history.pushState(context.endsWith('Modal')?{qponModal:context}:{qponGuard:true},'',location.href); } catch (_) {}
+            return true;
+        }
         if (!adminDialog.open) return false;
         try {history.pushState(editorHistory,'',location.href);} catch (_) {}
         close.click(); return true;
@@ -391,5 +396,5 @@ export function createEditor(api) {
     byId('startPersonalLive').onclick=enterPersonal;
     byId('exitPersonalLive').onclick=()=>exitPersonal(true);
     byId('liveSettings').onclick=api.openStudio;
-    return {exitPersonal,exitAdmin,publicChanged,onBack, nativeOpen:()=>adminDialog.open||privateDialog.open, refreshAdmin:copy.refreshAccess, refreshModalCopy:copy.apply};
+    return {exitPersonal,exitAdmin,publicChanged,onBack, nativeOpen:()=>adminDialog.open||privateDialog.open, refreshAdmin:copy.refreshAccess, refreshModalCopy:copy.apply, cancelDirect:copy.cancelDirect};
 }
