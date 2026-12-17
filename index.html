@@ -2,6 +2,7 @@
 <html lang="he" dir="rtl" class="dark">
 <head>
     <meta charset="UTF-8">
+    <meta name="qpon-release" content="live-editor-presentation-2026-12-17">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Qpon-M - הארנק החכם</title>
 
@@ -170,11 +171,11 @@
     <input type="file" id="importFileInput" accept=".txt,.json" class="hidden" onchange="handleFileImport(event)">
 
     <!-- Admin tools contain no wallet data or links to other wallets. -->
-    <div id="adminScopeBar" class="hidden sticky top-0 bg-indigo-950 text-indigo-100 text-xs px-3 py-2" style="z-index:51">
+    <div id="adminScopeBar" class="hidden sticky top-0 bg-indigo-950 text-indigo-100 text-xs px-3 py-2" style="z-index:45">
         <div class="container mx-auto max-w-6xl flex flex-wrap items-center justify-between gap-2">
-            <strong>ניהול האתר</strong>
+            <strong class="qpon-admin-label">סטודיו האתר</strong>
             <div class="flex flex-wrap gap-2">
-                <button type="button" id="openPublicEditor" class="qpon-control qpon-orange">✎ עריכה חיה של האתר</button>
+                <button type="button" id="openPublicEditor" aria-haspopup="dialog" class="qpon-control qpon-orange qpon-main-launch">✎ עריכה חיה של האתר</button>
                 <button type="button" onclick="openAdminUsersModal()" class="qpon-control">ניהול גישה</button>
             </div>
         </div>
@@ -460,48 +461,48 @@
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                     <div class="col-span-1 md:col-span-2">
-                        <label class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">שם הכרטיס/רשת</label>
+                        <label for="addStore" class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">שם הכרטיס/רשת</label>
                         <input type="text" id="addStore" placeholder="למשל: התו הזהב, רעיונית - תו העל, BuyMe..." required class="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white">
                     </div>
                     <div class="col-span-1 md:col-span-2">
-                        <label class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">תיאור קצר וברור</label>
+                        <label for="addTitle" class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">תיאור קצר וברור</label>
                         <textarea id="addTitle" rows="2" placeholder="למשל: תו קנייה רב-רשתי לשימוש בסניפים ובאונליין" class="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white resize-y"></textarea>
                     </div>
                     <div>
-                        <label class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">שווי (₪)</label>
+                        <label for="addValue" class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">שווי (₪)</label>
                         <input type="number" id="addValue" placeholder="0" class="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white">
                     </div>
                     <div>
-                        <label class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">קטגוריה ראשית</label>
+                        <label for="addCategory" class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">קטגוריה ראשית</label>
                         <select id="addCategory" class="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white"></select>
                     </div>
                     <div class="col-span-1 md:col-span-2">
-                        <label class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">מספר כרטיס / קוד קופון</label>
+                        <label for="addCode" class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">מספר כרטיס / קוד קופון</label>
                         <input type="text" id="addCode" dir="ltr" placeholder="0000 0000 0000 0000" class="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white font-mono text-sm">
                     </div>
                     <div>
-                        <label class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">CVV (קוד אבטחה)</label>
+                        <label for="addCvv" class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">CVV (קוד אבטחה)</label>
                         <input type="text" id="addCvv" dir="ltr" placeholder="000" class="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white font-mono text-sm">
                     </div>
                     <div>
-                        <label class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">קוד סודי / PIN / פרט נוסף</label>
+                        <label for="addPin" class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">קוד סודי / PIN / פרט נוסף</label>
                         <input type="text" id="addPin" dir="ltr" placeholder="אופציונלי (למשל PIN)" class="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white font-mono text-sm">
                     </div>
                     <div>
-                        <label class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">תוקף</label>
+                        <label for="addExp" class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">תוקף</label>
                         <input type="date" id="addExp" class="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white">
                     </div>
                     <div>
-                        <label class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">קישור להטבה / בדיקת יתרה</label>
+                        <label for="addLink" class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">קישור להטבה / בדיקת יתרה</label>
                         <input type="url" id="addLink" dir="ltr" placeholder="https://..." class="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white font-mono text-sm">
                     </div>
                     <div class="col-span-1 md:col-span-2">
-                        <label class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">הערות ודגשי מימוש (אופציונלי)</label>
+                        <label for="addNotes" class="text-xs text-gray-500 dark:text-gray-400 mb-1 block mr-1">הערות ודגשי מימוש (אופציונלי)</label>
                         <textarea id="addNotes" rows="2" placeholder="למשל: תקף בסניפים בלבד / ניתן לממש באתר..." class="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white resize-y"></textarea>
                     </div>
                     <div class="col-span-1 md:col-span-2">
                         <div class="flex flex-wrap justify-between items-center gap-1 mb-1">
-                            <label class="text-xs text-gray-500 dark:text-gray-400 mr-1">רשימת חנויות אמיתיות (מופרד בפסיקים)</label>
+                            <label for="addStores" class="text-xs text-gray-500 dark:text-gray-400 mr-1">רשימת חנויות אמיתיות (מופרד בפסיקים)</label>
                             <button type="button" onclick="autoFillStoresWithAI()" class="ai-feature text-[11px] font-bold text-purple-600 dark:text-purple-400 hover:underline">✨ חפש ואמת חנויות עם AI</button>
                         </div>
                         <textarea id="addStores" rows="3" placeholder="למשל: שופרסל, Be פארם, פוקס, קסטרו..." class="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white resize-y"></textarea>
@@ -563,7 +564,7 @@
             </div>
             <div id="interceptionMetaHint" class="hidden mb-2 px-3 py-1.5 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-[11px] text-indigo-300 font-medium"></div>
             <div id="interceptionResult" class="flex-1 overflow-y-auto space-y-3 pr-0.5">
-                <div class="text-center opacity-40 mt-10"><i class="fas fa-search text-4xl mb-3"></i><p>הקלד שם חנות כדי לראות מיד אילו תווים מתאימים</p></div>
+                <div class="text-center opacity-40 mt-10"><i class="fas fa-search text-4xl mb-3"></i><p data-qpon-text="paymentEmpty">הקלד שם חנות כדי לראות מיד אילו תווים מתאימים</p></div>
             </div>
         </div>
     </div>
@@ -578,7 +579,7 @@
 
             <div class="space-y-3 text-sm">
                 <div>
-                    <label class="text-xs font-bold block mb-1">ספק מועדף</label>
+                    <label for="aiProviderSelect" class="text-xs font-bold block mb-1">ספק מועדף</label>
                     <select id="aiProviderSelect" class="w-full p-2.5 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
                         <option value="auto">אוטומטי (Gemini + חיפוש חי → Groq → OpenRouter → חינמי)</option>
                         <option value="gemini">Google Gemini (מומלץ + תמונות + חיפוש אינטרנט חי)</option>
@@ -670,6 +671,9 @@
             </button>
             <h3 id="studioHeading" class="text-2xl font-bold mb-1 text-center text-gray-800 dark:text-white">סטודיו עיצוב ותוכן</h3>
             <p class="text-xs text-gray-500 dark:text-gray-400 text-center leading-relaxed">העיצוב חל על הארנק האישי בחשבונך בלבד. השינויים נשמרים אוטומטית כשהענן מאשר.</p>
+            <div class="qpon-personal-launch-row">
+                <button id="startPersonalLive" type="button" class="qpon-control qpon-orange">✎ עריכה חיה לארנק שלי</button>
+            </div>
             <p id="studioSaveStatus" role="status" class="text-xs mt-2 text-center"></p>
 
             <div class="flex gap-2 justify-center flex-wrap my-4">
@@ -725,7 +729,6 @@
             <div class="flex flex-wrap gap-2 mt-5">
                 <button onclick="retryStudioSave()" class="px-3 py-2 rounded-xl border text-sm">נסה לשמור שוב</button>
                 <button onclick="resetSiteConfig()" class="px-4 py-2.5 rounded-xl bg-red-500/15 text-red-500 font-bold text-sm whitespace-nowrap">אפס למקור</button>
-                <button id="startPersonalLive" type="button" class="qpon-control qpon-orange">✎ עריכה חיה</button>
                 <button onclick="closeModal('studioModal')" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-bold text-sm">סגור</button>
             </div>
         </div>
@@ -1922,6 +1925,7 @@ body.light { background: ${theme.bgLight} !important; }
 
             window.addEventListener('popstate', () => {
                 if (suppressPopstate > 0) { suppressPopstate--; return; }
+                if (liveEditor?.onBack()) return;
                 if (Date.now() < backExitArmedUntil) {
                     clearTimeout(backRearmTimer);
                     backExitArmedUntil = 0;
@@ -1974,6 +1978,7 @@ body.light { background: ${theme.bgLight} !important; }
         }
 
         function openModal(id) {
+            liveEditor?.refreshModalCopy(id);
             const el = document.getElementById(id);
             if (!el) return;
             const wasHidden = el.classList.contains('hidden');
@@ -2050,6 +2055,7 @@ body.light { background: ${theme.bgLight} !important; }
             });
 
             document.addEventListener('keydown', (e) => {
+                if (liveEditor.nativeOpen()) return;
                 const studio = document.getElementById('studioModal');
                 if (e.key === 'Tab' && !studio.classList.contains('hidden')) {
                     const fields = [...studio.querySelectorAll('button, input, textarea, select')].filter(el => !el.disabled && el.getClientRects().length);
@@ -2148,7 +2154,7 @@ body.light { background: ${theme.bgLight} !important; }
                 roleKnown = true; roleFailure = null;
                 const marker = snap.data();
                 isAdmin = marker?.enabled === true && Object.keys(marker).length === 1;
-                bar.classList.toggle('hidden', !isAdmin);
+                bar.classList.toggle('hidden', !isAdmin); liveEditor.refreshAdmin();
                 if (!isAdmin) clearAdminTools();
                 finishIfReady(); reconcile();
             }, err => {
@@ -3192,7 +3198,8 @@ body.light { background: ${theme.bgLight} !important; }
 
             if (clean.length < 2) {
                 hint.classList.add('hidden');
-                out.innerHTML = '<div class="text-center opacity-40 mt-10"><i class="fas fa-search text-4xl mb-3"></i><p>הקלד שם חנות כדי לראות מיד אילו תווים מתאימים</p></div>';
+                out.innerHTML = '<div class="text-center opacity-40 mt-10"><i class="fas fa-search text-4xl mb-3"></i><p data-qpon-text="paymentEmpty">הקלד שם חנות כדי לראות מיד אילו תווים מתאימים</p></div>';
+                liveEditor?.refreshModalCopy('paymentModal',out);
                 return;
             }
 
@@ -3223,17 +3230,18 @@ body.light { background: ${theme.bgLight} !important; }
                     )
                 ).join('') + `
                 <div class="pt-2 text-center">
-                    <button onclick="askAiWhichCouponWorks()" class="text-xs text-purple-400 hover:text-purple-300 font-bold underline">✨ רוצה שה-AI יבדוק בחיפוש חי אם יש עוד תווים מהארנק שמתקבלים כאן?</button>
+                    <button onclick="askAiWhichCouponWorks()" class="text-xs text-purple-400 hover:text-purple-300 font-bold underline"><span data-qpon-text="paymentMore">✨ רוצה שה-AI יבדוק בחיפוש חי אם יש עוד תווים מהארנק שמתקבלים כאן?</span></button>
                 </div>`;
             } else {
                 out.innerHTML = `
                 <div class="text-center py-8 px-4 space-y-3">
                     <div class="text-gray-400 text-sm">לא נמצאה התאמה ישירה ברשימות החנויות השמורות עבור <strong>"${esc(expanded.canonical || clean)}"</strong>.</div>
                     <button onclick="askAiWhichCouponWorks()" class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm shadow-lg shadow-purple-500/25 inline-flex items-center gap-2">
-                        <i class="fas fa-wand-magic-sparkles"></i> בדוק בחיפוש חי עם AI מול כל הארנק
+                        <i class="fas fa-wand-magic-sparkles"></i> <span data-qpon-text="paymentLookup">בדוק בחיפוש חי עם AI מול כל הארנק</span>
                     </button>
                 </div>`;
             }
+            liveEditor?.refreshModalCopy('paymentModal',out);
         };
 
         window.askAiWhichCouponWorks = async () => {
@@ -3476,8 +3484,9 @@ body.light { background: ${theme.bgLight} !important; }
             el.innerHTML = trash.length ? trash.map((t, i) => `
                 <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
                     <div class="min-w-0 break-words"><p class="font-bold text-sm dark:text-white break-words">${esc(t.store)} (₪${t.value})</p><p class="text-[11px] text-gray-500">נמחק: ${esc(t.deletedAt || '')}</p></div>
-                    <button onclick="restoreFromTrash(${i})" class="px-3 py-1.5 rounded-lg flex-shrink-0 bg-green-600 text-white text-xs font-bold">שחזר</button>
-                </div>`).join('') : `<p class="text-center text-xs text-gray-400 py-8">סל המחזור ריק</p>`;
+                    <button onclick="restoreFromTrash(${i})" class="px-3 py-1.5 rounded-lg flex-shrink-0 bg-green-600 text-white text-xs font-bold"><span data-qpon-text="trashRestore">שחזר</span></button>
+                </div>`).join('') : `<p class="text-center text-xs text-gray-400 py-8"> <span data-qpon-text="trashEmpty">סל המחזור ריק</span></p>`;
+            liveEditor?.refreshModalCopy('trashModal',el);
         }
         window.openTrashModal = () => {
             renderTrashModalList();
@@ -3587,13 +3596,13 @@ body.light { background: ${theme.bgLight} !important; }
                 inp.value = prefill;
                 checkInterception(prefill);
             }
-            setTimeout(() => inp.focus(), 100);
+            setTimeout(() => { if (!liveEditor?.nativeOpen() && !document.getElementById('paymentModal').classList.contains('hidden')) inp.focus(); }, 100);
         };
 
         window.openAddModal = () => { resetForm(); openModal('addModal'); };
         window.openEditModal = (id) => {
             resetForm(); const c = coupons.find(x => String(x.id) === String(id)); if (!c) return;
-            document.getElementById('modalTitle').innerText = 'עריכת הטבה';
+            document.getElementById('modalTitle').dataset.qponAddMode = 'edit';
             document.getElementById('editId').value = c.id;
             document.getElementById('addStore').value = c.store;
             document.getElementById('addTitle').value = c.title || '';
@@ -3647,7 +3656,7 @@ body.light { background: ${theme.bgLight} !important; }
 
         function resetForm() {
             ['editId','addStore','addTitle','addValue','addExp','addCode','addCvv','addPin','addLink','addNotes','addStores','imageInput'].forEach(id => document.getElementById(id).value = '');
-            document.getElementById('modalTitle').innerText = 'הוספת הטבה חדשה';
+            document.getElementById('modalTitle').dataset.qponAddMode = 'add';
             document.getElementById('addCategory').value = 'gifts';
             currentImageBase64 = null;
             window.currentImageBase64 = null;
@@ -3741,7 +3750,8 @@ body.light { background: ${theme.bgLight} !important; }
             const c = coupons.find(x => String(x.id) === String(currentStoreEditId)); if (!c) return;
             document.getElementById('storeModalTitle').innerText = c.store;
             const stores = c.stores || [c.store];
-            document.getElementById('storeModalSubtitle').innerText = `תקף ב-${stores.length} רשתות:`;
+            document.getElementById('storeModalSubtitle').dataset.qponCount = String(stores.length);
+            liveEditor?.refreshModalCopy('storesModal');
             document.getElementById('storeSearchBar').classList.toggle('hidden', isStoreEditMode);
             document.getElementById('addStoreContainer').classList.toggle('hidden', !isStoreEditMode);
             document.getElementById('storeEditIcon').className = isStoreEditMode ? "fas fa-check text-green-500" : "fas fa-edit text-indigo-500 dark:text-indigo-400";
@@ -3902,12 +3912,13 @@ body.light { background: ${theme.bgLight} !important; }
                 fuzzyHint.classList.remove('hidden');
                 fuzzyHint.innerHTML = `
                     <span>✨ חיפוש חכם מזהה גם: <strong>${esc(expanded.canonical)}</strong></span>
-                    <button onclick="openPaymentSimulator('${jsSafe(expanded.canonical)}')" class="ai-feature underline font-bold text-purple-300">בדוק גם ב-AI ↗</button>
+                    <button onclick="openPaymentSimulator('${jsSafe(expanded.canonical)}')" class="ai-feature underline font-bold text-purple-300"><span data-qpon-text="searchAi">בדוק גם ב-AI ↗</span></button>
                 `;
             } else {
                 fuzzyHint.classList.add('hidden');
             }
 
+            liveEditor?.refreshModalCopy('walletSearch',fuzzyHint);
             let matched = coupons
                 .filter(c => {
                     if (hideExpired && currentCategory !== 'expired' && getCouponDateStatus(c).isExpired) return false;
@@ -3935,8 +3946,9 @@ body.light { background: ${theme.bgLight} !important; }
                     ${isSearching ? `
                     <button onclick="openPaymentSimulator('${jsSafe(expanded.canonical || mainSearchQuery)}')" class="ai-feature px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-sm font-bold shadow-lg inline-flex items-center gap-2">
                         <i class="fas fa-wand-magic-sparkles"></i> בדוק ב-AI אם תו בארנק מתקבל ב-"${esc(expanded.canonical || mainSearchQuery)}"
-                    </button>` : (currentCategory !== 'all' ? `<button onclick="filterCategory('all')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">הצג את כל ההטבות</button>` : '')}
+                    </button>` : (currentCategory !== 'all' ? `<button onclick="filterCategory('all')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold"><span data-qpon-text="showAll">הצג את כל ההטבות</span></button>` : '')}
                 </div>`;
+                liveEditor?.refreshModalCopy('walletSearch',container);
                 return;
             }
 
@@ -3955,7 +3967,7 @@ body.light { background: ${theme.bgLight} !important; }
                 const storeCount = (c.stores || []).length;
                 const safeId = jsSafe(c.id);
                 const safeLink = safeHttpUrl(c.link);
-                const expDisplay = st.expDate ? st.expDate.toLocaleDateString('he-IL') : 'ללא תוקף';
+                const expDisplay = st.expDate ? st.expDate.toLocaleDateString('he-IL') : '<span data-qpon-text="cardNoExpiry">ללא תוקף</span>';
 
                 cardsHtml.push(`
                 <div data-live-voucher="${esc(c.id)}" onmousedown="startCardPress('${safeId}', event)" onmouseup="cancelCardPress()" onmouseleave="cancelCardPress()"
@@ -3984,9 +3996,9 @@ body.light { background: ${theme.bgLight} !important; }
                         <div class="relative flex-shrink-0">
                             <button onclick="toggleMenu('${safeId}', event)" class="text-gray-400 hover:text-indigo-500 p-2 rounded-full"><i class="fas fa-ellipsis-v"></i></button>
                             <div id="menu-${esc(c.id)}" class="hidden absolute left-0 top-8 bg-white dark:bg-[#0f172a] shadow-xl rounded-xl z-20 w-44 border border-gray-200 dark:border-gray-700 py-1">
-                                <button onclick="partialRedeemCoupon('${safeId}')" class="w-full text-right px-4 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-800 flex items-center gap-2"><i class="fas fa-coins text-emerald-500 w-4"></i> מימוש חלקי / יתרה</button>
-                                <button onclick="openEditModal('${safeId}')" class="w-full text-right px-4 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-800 flex items-center gap-2"><i class="fas fa-pen text-blue-500 w-4"></i> ערוך</button>
-                                <button onclick="deleteCoupon('${safeId}')" class="w-full text-right px-4 py-2 text-sm hover:bg-red-50 dark:hover:bg-red-900/20 text-red-500 flex items-center gap-2"><i class="fas fa-trash-alt w-4"></i> מחק</button>
+                                <button onclick="partialRedeemCoupon('${safeId}')" class="w-full text-right px-4 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-800 flex items-center gap-2"><i class="fas fa-coins text-emerald-500 w-4"></i> <span data-qpon-text="cardRedeem">מימוש חלקי / יתרה</span></button>
+                                <button onclick="openEditModal('${safeId}')" class="w-full text-right px-4 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-800 flex items-center gap-2"><i class="fas fa-pen text-blue-500 w-4"></i> <span data-qpon-text="cardEdit">ערוך</span></button>
+                                <button onclick="deleteCoupon('${safeId}')" class="w-full text-right px-4 py-2 text-sm hover:bg-red-50 dark:hover:bg-red-900/20 text-red-500 flex items-center gap-2"><i class="fas fa-trash-alt w-4"></i> <span data-qpon-text="cardDelete">מחק</span></button>
                             </div>
                         </div>` : ''}
                     </div>
@@ -4043,6 +4055,7 @@ body.light { background: ${theme.bgLight} !important; }
                 </div>`);
             });
             container.innerHTML = cardsHtml.join('');
+            liveEditor?.refreshModalCopy('voucherCard',container);
         }
 
         function updateTotal() {

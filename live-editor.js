@@ -1,3 +1,5 @@
+import {createModalCopy} from './modal-copy.js';
+
 const textFields = {
     appName:['שם האתר',40,'Qpon-M'],
     authSubtitle:['הסבר במסך הכניסה',120,'התחבר עם Google כדי לפתוח את הארנק ולסנכרן עם הענן'],
@@ -67,6 +69,7 @@ const personalVisual = {walletHeader:'theme',balanceBlock:'layout','scroll-dock'
 
 export function createEditor(api) {
     let draft, baseRevision, publisher, previewTab='wallet', selected='texts.appName', light=false, saving=false, dirty=false, conflict=false;
+    let adminSection='design', modalContext='addModal', returnFocus=null, editorHistory=null;
     let personal=false, originalTargets = new Map(), editOpener, restorePersonalFocus;
     const adminDialog = el('dialog',{className:'qpon-dialog qpon-admin-dialog',attrs:{'aria-labelledby':'qpon-admin-title',dir:'rtl',id:'qponAdminEditor'}});
     const privateDialog = el('dialog',{className:'qpon-dialog qpon-private-dialog',attrs:{'aria-labelledby':'qpon-personal-title',dir:'rtl',id:'qponPrivateEditor'}});
@@ -76,17 +79,25 @@ export function createEditor(api) {
     const tabs = el('nav',{className:'qpon-tabs',attrs:{'aria-label':'מסכי תצוגה מקדימה'}});
     const publishButton = button('פרסם עיצוב',publish,'qpon-control qpon-orange');
     const reloadButton = button('טען עיצוב שפורסם',() => {if (!dirty || confirm('לוותר על הטיוטה ולטעון שוב?')) loadDraft();});
-    const close = button('סגור',() => {
-        if (saving || (dirty && !confirm('לסגור בלי לפרסם את הטיוטה?'))) return;
-        adminDialog.close();
-    });
+    const close = button('חזרה לאתר',() => { if (!saving) adminDialog.close(); });
+    const designMode=button('עיצוב האתר',()=>showSection('design'));
+    const copyMode=button('מסכים וחלונות',()=>showSection('copy'));
+    const modeBar=el('nav',{className:'qpon-editor-modes',attrs:{'aria-label':'סוג עריכה'}},designMode,copyMode);
     const legalTitle = el('h2',{text:'עריכה חיה · עיצוב האתר',attrs:{id:'qpon-admin-title'}});
+    const sectionHint=el('p');
     adminDialog.append(
-        el('header',{className:'qpon-editor-header'},el('div',{},legalTitle,el('p',{text:'שינויים כאן הם ברירת מחדל לכלל המשתמשים. התצוגה משתמשת בדוגמאות בלבד, לא בארנקים.'})),close),
+        el('header',{className:'qpon-editor-header'},el('div',{},legalTitle,sectionHint),close),
+        modeBar,
         el('div',{className:'qpon-editor-shell'},el('section',{className:'qpon-preview-pane'},tabs,preview),panel),
         el('footer',{className:'qpon-editor-footer'},status,el('div',{className:'qpon-editor-actions'},reloadButton,publishButton))
     );
     document.body.append(adminDialog,privateDialog);
+    const copy=createModalCopy({canAdmin:api.canAdmin,openEditor:openPublic});
+    let priorField=null;
+    document.addEventListener('focusin', event=>{
+        const field=event.target;
+        if (field instanceof Element && field.matches('input:not([type=hidden]),textarea,select') && field.closest('[data-qpon-copy-panel]')) priorField=field;
+    });
     const known = () => api.canAdmin() && api.session() && api.isDesignReady();
 
     function loadDraft() {
@@ -98,10 +109,10 @@ export function createEditor(api) {
     }
     function updatePublish() {
         publishButton.disabled = !known() || !dirty || saving || conflict;
-        reloadButton.disabled = saving; close.disabled=saving;
+        reloadButton.disabled = saving; close.disabled=saving; designMode.disabled=copyMode.disabled=saving;
     }
     function publicChanged() {
-        if (!adminDialog.open || saving) return;
+        if (!adminDialog.open || saving || adminSection!=='design') return;
         if (!dirty) { loadDraft(); return; }
         if (api.isDesignReady() && (api.getDesign()?.revision || 0) !== baseRevision) {
             conflict = true; status.textContent='פורסם עיצוב חדש במקום אחר. הטיוטה שלך לא נדרסה. טען את הגרסה החדשה לפני שתפרסם.';
@@ -109,13 +120,13 @@ export function createEditor(api) {
         updatePublish();
     }
     function setDraft(group,key,value) {
-        if (!api.canAdmin() || !adminDialog.open || saving) return;
+        if (!api.canAdmin() || !adminDialog.open || adminSection!=='design' || saving) return;
         if (group === 'logo') draft.logo=value; else draft[group][key]=value;
         dirty=true; if (!conflict) status.textContent='טיוטה מקומית בלבד · טרם פורסמה';
         renderPreview(); updatePublish();
     }
     async function publish() {
-        if (!known() || !dirty || saving || conflict || api.session() !== publisher) return;
+        if (adminSection!=='design' || !known() || !dirty || saving || conflict || api.session() !== publisher) return;
         if ([...requiredLabels].some(k => !draft.texts[k].trim())) { status.textContent='תוויות הכפתורים וכותרות הכניסה אינן יכולות להיות ריקות.'; return; }
         if (!confirm('לפרסם את הטקסטים, הצבעים והתמונה שבטיוטה לכל מי שפותח את האתר? אין לכלול קודים, צילומי שוברים או פרטים אישיים.')) return;
         const identity=publisher;
@@ -228,14 +239,57 @@ export function createEditor(api) {
         panel.append(el('small',{text:'פרטי ארנק וגיבויים אישיים אינם חלק מהעיצוב. שינוי לא מבטל התאמות אישיות שמשתמשים כבר שמרו.'}));
     }
 
-    function exitAdmin() { if (adminDialog.open) adminDialog.close(); draft=null; publisher=null; dirty=false; conflict=false; }
-    byId('openPublicEditor').onclick=()=>{
-        if (!api.canAdmin() || adminDialog.open) return;
-        exitPersonal(); publisher=api.session(); previewTab='wallet'; selected='texts.appName';light=false;
-        adminDialog.showModal(); loadDraft();
-    };
-    adminDialog.addEventListener('cancel',event=>{ event.preventDefault(); close.click(); });
-    adminDialog.addEventListener('close',()=>{ draft=null; publisher=null; dirty=false; });
+    function showSection(mode) {
+        if (!api.canAdmin() || !adminDialog.open || saving) return;
+        adminSection=mode;
+        legalTitle.textContent=mode==='copy'?'עריכה חיה · מסכים וחלונות':'עריכה חיה · עיצוב האתר';
+        sectionHint.textContent=mode==='copy'?'שינויי טקסט ומראה נוספים · תצוגה בכרטיסייה או ייצוא ל-GitHub Pages.':'עיצוב האתר מתפרסם לכל המשתמשים רק בלחיצה על פרסם עיצוב.';
+        adminDialog.classList.toggle('qpon-copy-mode',mode==='copy');
+        adminDialog.querySelector('.qpon-editor-footer').hidden=mode==='copy';
+        designMode.setAttribute('aria-pressed',String(mode==='design'));
+        copyMode.setAttribute('aria-pressed',String(mode==='copy'));
+        tabs.hidden=mode==='copy';
+        if (mode==='copy') {
+            // Recreate preview surfaces, never clone or read real form values.
+            preview.classList.remove('is-light');preview.style.removeProperty('--preview-bg');
+            copy.render(modalContext,panel,preview,{
+                previewHere:()=>adminDialog.close(),
+                sectionChanged:id=>{modalContext=id;},
+                switchToDesign:(tab,key)=>{previewTab=tab;selected=key;showSection('design');}
+            });
+        } else {
+            copy.clearRender();
+            if(!draft || !dirty) loadDraft();
+            else if (draft) {renderPreview();renderInspector();publicChanged();}
+        }
+    }
+    function exitAdmin() {
+        returnFocus=null; if (adminDialog.open) adminDialog.close();
+        draft=null;publisher=null;dirty=false;conflict=false;priorField=null;copy.leave();
+    }
+    function openPublic(context) {
+        if (!api.canAdmin() || !api.session() || adminDialog.open || saving) return;
+        if(publisher!==api.session()) {draft=null;dirty=false;conflict=false;}
+        publisher=api.session();
+        const active=document.activeElement, wrapper=context && byId(context);
+        returnFocus=wrapper?.contains(priorField) && priorField.getClientRects().length ? priorField : active;
+        editorHistory=history.state;
+        modalContext=context||'addModal';
+        adminDialog.showModal();showSection(context?'copy':'design');close.focus({preventScroll:true});
+    }
+    byId('openPublicEditor').onclick=()=>openPublic();
+    adminDialog.addEventListener('cancel',event=>{event.preventDefault();close.click();});
+    adminDialog.addEventListener('close',()=>{
+        if (adminDialog.open) return;
+        copy.clearRender();
+        if (returnFocus?.isConnected && returnFocus.getClientRects().length) returnFocus.focus({preventScroll:true});
+        returnFocus=null;
+    });
+    function onBack() {
+        if (!adminDialog.open) return false;
+        try {history.pushState(editorHistory,'',location.href);} catch (_) {}
+        close.click(); return true;
+    }
 
     function mark(node,label) {
         if (!node || originalTargets.has(node)) return;
@@ -328,6 +382,7 @@ export function createEditor(api) {
         if (targetIn(event)) event.stopImmediatePropagation();
     },{capture:true,passive:true});
     document.addEventListener('keydown',event=>{
+        if (adminDialog.open) return;
         if (event.key==='Escape' && personal && !privateDialog.open && !document.querySelector('.fixed.inset-0:not(.hidden)')) {exitPersonal(true);return;}
         const node=targetIn(event);
         if (!node || !['Enter',' '].includes(event.key)) return;
@@ -336,5 +391,5 @@ export function createEditor(api) {
     byId('startPersonalLive').onclick=enterPersonal;
     byId('exitPersonalLive').onclick=()=>exitPersonal(true);
     byId('liveSettings').onclick=api.openStudio;
-    return {exitPersonal,exitAdmin,publicChanged};
+    return {exitPersonal,exitAdmin,publicChanged,onBack, nativeOpen:()=>adminDialog.open||privateDialog.open, refreshAdmin:copy.refreshAccess, refreshModalCopy:copy.apply};
 }
