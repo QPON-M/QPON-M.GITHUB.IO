@@ -228,7 +228,7 @@
                 <span id="approvalDescPrefix">החשבון שלך (</span><span id="pendingUserEmail" class="font-mono font-bold break-all"></span><span id="approvalDescSuffix">) נרשם במערכת וממתין לאישור של מנהל האתר כדי להגן על פרטיות המשתמשים.</span>
             </p>
             <div class="flex gap-2">
-                <button type="button" id="approvalRetry" class="qpon-control hidden" onclick="location.reload()">נסה שוב</button>
+                <button type="button" id="approvalRetry" class="qpon-control hidden">נסה שוב</button>
                 <button onclick="handleSwitchAccount()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm">החלף חשבון</button>
                 <button onclick="handleLogout()" class="px-4 py-2.5 rounded-xl bg-red-500/15 text-red-500 font-bold text-sm">יציאה</button>
             </div>
@@ -296,6 +296,8 @@
                 <div id="userMenuDropdown" class="hidden absolute top-12 left-0 bg-white dark:bg-[#1e293b] shadow-2xl rounded-xl border border-gray-200 dark:border-gray-700 w-64 max-w-[90vw] z-50 overflow-hidden">
                     <div class="p-3 border-b border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
                         <p id="userEmailDisplay" class="text-xs text-gray-500 dark:text-gray-400 break-all font-mono"></p>
+                        <p id="roleSummary" class="mt-1 text-xs text-gray-600 dark:text-gray-300" role="status"></p>
+                        <button type="button" id="roleRetry" class="qpon-control hidden mt-2">בדוק שוב הרשאות</button>
                     </div>
                     <button onclick="handleSwitchAccount()" class="w-full text-right px-4 py-3 text-sm hover:bg-indigo-50 dark:hover:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400 flex items-center gap-3 font-medium">
                         <i class="fas fa-users-cog"></i> החלף משתמש
@@ -817,7 +819,8 @@
         let user = null;
         let isAdmin = false;
         let stopAccess = null, stopRole = null, sessionGeneration = 0, accessTimer = null;
-        let accessStatus = null, accessKnown = false, accessRetryCount = 0;
+        let accessStatus = null, accessKnown = false, roleKnown = false;
+        let walletCheckTimer = null;
         let publicDesign = null, publicMetadataReady = false;
         let liveEditor;
         let activeTargetUid = null;
@@ -1827,7 +1830,8 @@ body.light { background: ${theme.bgLight} !important; }
 
         function stopAllCloudListeners() {
             clearTimeout(itemsWatchdogTimer);
-            itemsWatchdogTimer = null;
+            clearTimeout(walletCheckTimer);
+            itemsWatchdogTimer = walletCheckTimer = null;
             if (unsubscribeProfile) { unsubscribeProfile(); unsubscribeProfile = null; }
             if (unsubscribeItems) { unsubscribeItems(); unsubscribeItems = null; }
             if (unsubscribeTrash) { unsubscribeTrash(); unsubscribeTrash = null; }
@@ -2036,7 +2040,6 @@ body.light { background: ${theme.bgLight} !important; }
 
             // התאוששות אוטומטית בחזרת אינטרנט או חזרה לאפליקציה (מונע צורך ברענון!)
             const recoverIfStuck = () => {
-                if (user && accessKnown && (!activeTargetUid && (accessStatus === null || accessStatus === 'approved'))) openWalletForUid(user.uid);
                 if (ownsStudio() && !itemsLoadedFromCloud) {
                     forcePullItemsOnce(activeTargetUid);
                 }
@@ -2063,81 +2066,121 @@ body.light { background: ${theme.bgLight} !important; }
                 if (selectionMode) exitSelectionMode();
             });
 
+            const retry = () => { if (user && auth.currentUser?.uid === user.uid) watchSession(auth.currentUser); };
+            document.getElementById('approvalRetry').onclick = retry;
+            document.getElementById('roleRetry').onclick = retry;
             onAuthStateChanged(auth, currentUser => {
-                const session = ++sessionGeneration;
-                stopRole?.(); stopAccess?.(); stopRole = null; stopAccess = null;
-                clearTimeout(accessTimer);
-                isAdmin = false; accessStatus = null; accessKnown = false;
-                liveEditor.exitAdmin(); clearAllInMemoryState();
-                document.getElementById('adminUsersList').replaceChildren();
-                user = currentUser || null;
-                const overlay = document.getElementById('authOverlay');
-                const avatar = document.getElementById('userAvatar');
-                const bar = document.getElementById('adminScopeBar');
-                bar.classList.add('hidden');
-                document.getElementById('approvalOverlay').classList.add('hidden');
-                avatar.classList.toggle('hidden', !user);
-                overlay.classList.toggle('hidden', !!user);
-                if (!user) {
-                    try { localStorage.removeItem(STORAGE_LAST_SESSION_KEY); } catch (_) {}
-                    hydratedUid = null; return;
-                }
-                const { uid, email, photoURL } = user;
-                const stale = () => session !== sessionGeneration || user?.uid !== uid;
-                const face = document.createElement('img');
-                face.className = 'w-full h-full object-cover'; face.alt = ''; face.referrerPolicy = 'no-referrer';
-                face.src = /^https:\/\//.test(photoURL || '') ? photoURL : 'icon-192.png';
-                avatar.replaceChildren(face);
-                document.getElementById('userEmailDisplay').textContent = email || '';
-                approvalScreen('loading');
-                accessRetryCount = 0;
-                accessTimer = setTimeout(() => { if (!stale() && !accessKnown) approvalScreen('offline'); }, 10000);
-                setDoc(doc(db, 'qponRegistrationsV1', uid), {email: email || ''}).catch(() => {
-                    if (!stale()) showToast('לא ניתן לעדכן רישום לניהול גישה. בדוק חיבור ואת כללי Firebase.');
-                });
-                stopRole = onSnapshot(doc(db,'qponAdminsV1',uid), {includeMetadataChanges:true}, snap => {
-                    if (stale() || snap.metadata.hasPendingWrites || snap.metadata.fromCache) return;
-                    const marker = snap.data();
-                    const role = marker?.enabled === true && Object.keys(marker).length === 1;
-                    if (role === isAdmin) return;
-                    isAdmin = role; bar.classList.toggle('hidden', !isAdmin);
-                    if (!isAdmin) { liveEditor.exitAdmin(); closeModal('adminUsersModal', true); document.getElementById('adminUsersList').replaceChildren(); }
-                    if (accessKnown && accessStatus === null) openWalletForUid(uid);
-                }, () => {
-                    if (stale()) return;
-                    isAdmin = false; bar.classList.add('hidden'); liveEditor.exitAdmin(); closeModal('adminUsersModal', true); document.getElementById('adminUsersList').replaceChildren();
-                    if (accessKnown && accessStatus === null) openWalletForUid(uid);
-                });
-                const watchAccess = () => {
-                    stopAccess = onSnapshot(doc(db,'qponAccessV1',uid), {includeMetadataChanges:true}, snap => {
-                        if (stale() || snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
-                        const next = snap.exists() ? (snap.data()?.status || 'pending') : null;
-                        if (accessKnown && accessStatus === next) return;
-                        clearTimeout(accessTimer);
-                        accessRetryCount = 0;
-                        accessKnown = true; accessStatus = next;
-                        if (next === null || next === 'approved') openWalletForUid(uid);
-                        else { clearAllInMemoryState(); approvalScreen(next === 'blocked' ? 'blocked' : 'pending'); }
-                    }, err => {
-                        if (stale()) return;
-                        clearAllInMemoryState(); accessKnown = false;
-                        if (err?.code === 'permission-denied') {
-                            // השרת דחה את בדיקת ההרשאה עצמה — זו לא המתנה לאישור. כמעט תמיד חוקי Firestore
-                            // המעודכנים לא פורסמו (או שרשומת המנהל חסרה), ולכן אין לנסות לעקוף: מציגים סיבה מדויקת.
-                            approvalScreen('denied');
-                            return;
-                        }
-                        approvalScreen('offline');
-                        // כשל זמני (רשת/שרת): מנויים מחדש עם השהיה גדלה, בלי טעינת עמוד מחדש
-                        if (accessRetryCount < 3) {
-                            const delay = 3000 * Math.pow(2, accessRetryCount++);
-                            setTimeout(() => { if (!stale() && !accessKnown) { stopAccess?.(); watchAccess(); } }, delay);
-                        }
-                    });
-                };
-                watchAccess();
+                registrationAttempt = null;
+                watchSession(currentUser);
             });
             if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
+        }
+
+        let registrationAttempt = null;
+        function watchSession(currentUser, retryCount = 0) {
+            const session = ++sessionGeneration;
+            stopRole?.(); stopAccess?.(); stopRole = null; stopAccess = null;
+            clearTimeout(accessTimer);
+            isAdmin = false; accessStatus = null; accessKnown = roleKnown = false;
+            liveEditor.exitAdmin(); clearAllInMemoryState();
+            document.getElementById('adminUsersList').replaceChildren();
+            document.getElementById('userMenuDropdown').classList.add('hidden');
+            user = currentUser || null;
+            const overlay = document.getElementById('authOverlay');
+            const avatar = document.getElementById('userAvatar');
+            const bar = document.getElementById('adminScopeBar');
+            const roleSummary = document.getElementById('roleSummary');
+            const roleRetry = document.getElementById('roleRetry');
+            bar.classList.add('hidden');
+            roleSummary.textContent = '';
+            roleRetry.classList.add('hidden');
+            document.getElementById('approvalOverlay').classList.add('hidden');
+            avatar.classList.toggle('hidden', !user);
+            overlay.classList.toggle('hidden', !!user);
+            if (!user) {
+                try { localStorage.removeItem(STORAGE_LAST_SESSION_KEY); } catch (_) {}
+                hydratedUid = null; return;
+            }
+            const { uid, email, photoURL } = user;
+            const stale = () => session !== sessionGeneration || user?.uid !== uid;
+            const face = document.createElement('img');
+            face.className = 'w-full h-full object-cover'; face.alt = ''; face.referrerPolicy = 'no-referrer';
+            face.src = /^https:\/\//.test(photoURL || '') ? photoURL : 'icon-192.png';
+            avatar.replaceChildren(face);
+            document.getElementById('userEmailDisplay').textContent = email || '';
+            approvalScreen('loading');
+
+            let accessFailure = null, roleFailure = null, timedOut = false, lastGate = null, retryScheduled = false;
+            const present = next => {
+                if (lastGate === next) return;
+                lastGate = next;
+                if (next === 'wallet-admin' || next === 'wallet-user' || next === 'wallet-approved') openWalletForUid(uid);
+                else { if (activeTargetUid) clearAllInMemoryState(); approvalScreen(next); }
+            };
+            const reconcile = () => {
+                roleSummary.textContent = roleKnown ? (isAdmin ? 'הרשאת ניהול אומתה בענן' : 'אין לחשבון הרשאת ניהול פעילה')
+                    : roleFailure === 'permission-denied' ? 'השרת דחה את בדיקת הרשאת הניהול'
+                    : roleFailure || timedOut ? 'בדיקת הרשאת הניהול לא הושלמה' : 'בודק הרשאת ניהול…';
+                roleRetry.classList.toggle('hidden', roleKnown || !(roleFailure || timedOut));
+                if (!accessKnown) {
+                    present(accessFailure === 'permission-denied' ? 'denied' : accessFailure || timedOut ? 'offline' : 'loading');
+                    return;
+                }
+                // Explicit wallet status is separate from the site-admin role. An absent status
+                // needs the role result before the first wallet read (legacy users use wallet flags).
+                if (accessStatus !== null) {
+                    present(accessStatus === 'approved' ? 'wallet-approved' : accessStatus === 'blocked' ? 'blocked' : 'pending');
+                } else if (roleKnown) present(isAdmin ? 'wallet-admin' : 'wallet-user');
+                else present(roleFailure === 'permission-denied' ? 'role-denied' : roleFailure || timedOut ? 'offline' : 'loading');
+            };
+            const retryTransient = code => {
+                if (code === 'permission-denied' || retryScheduled || retryCount >= 3) return;
+                retryScheduled = true;
+                setTimeout(() => {
+                    if (!stale() && (!accessKnown || !roleKnown)) watchSession(currentUser, retryCount + 1);
+                }, 3000 * Math.pow(2, retryCount));
+            };
+            accessTimer = setTimeout(() => { if (!stale()) { timedOut = true; reconcile(); } }, 10000);
+            const finishIfReady = () => { if (accessKnown && roleKnown) clearTimeout(accessTimer); };
+            const confirmed = snap => !stale() && !snap.metadata.fromCache && !snap.metadata.hasPendingWrites;
+            stopRole = onSnapshot(doc(db, 'qponAdminsV1', uid), {includeMetadataChanges:true}, snap => {
+                if (!confirmed(snap)) return;
+                roleKnown = true; roleFailure = null;
+                const marker = snap.data();
+                isAdmin = marker?.enabled === true && Object.keys(marker).length === 1;
+                bar.classList.toggle('hidden', !isAdmin);
+                if (!isAdmin) clearAdminTools();
+                finishIfReady(); reconcile();
+            }, err => {
+                if (stale()) return;
+                roleKnown = isAdmin = false; roleFailure = err?.code || 'unavailable';
+                bar.classList.add('hidden'); clearAdminTools();
+                reconcile();
+                // An approved wallet must not reload because a separate admin check failed.
+                if (!(accessKnown && accessStatus === 'approved')) retryTransient(roleFailure);
+            });
+            function clearAdminTools() {
+                liveEditor.exitAdmin(); closeModal('adminUsersModal', true);
+                document.getElementById('adminUsersList').replaceChildren();
+            }
+            stopAccess = onSnapshot(doc(db, 'qponAccessV1', uid), {includeMetadataChanges:true}, snap => {
+                if (!confirmed(snap)) return;
+                accessKnown = true; accessFailure = null;
+                accessStatus = snap.exists() ? (snap.data()?.status || 'pending') : null;
+                finishIfReady(); reconcile();
+                // The account directory is best-effort metadata, not part of the authorization gate.
+                if (registrationAttempt?.uid === uid || !email) return;
+                const attempt = {uid};
+                registrationAttempt = attempt;
+                setDoc(doc(db, 'qponRegistrationsV1', uid), {email}).catch(() => {
+                    if (registrationAttempt === attempt) registrationAttempt = null;
+                    if (!stale()) showToast('רישום החשבון לרשימת המשתמשים לא נשמר. זו בדיקה נפרדת מההרשאה.');
+                });
+            }, err => {
+                if (stale()) return;
+                accessKnown = false; accessFailure = err?.code || 'unavailable';
+                reconcile(); retryTransient(accessFailure);
+            });
         }
 
         function cleanCouponObject(item) {
@@ -2303,33 +2346,42 @@ body.light { background: ${theme.bgLight} !important; }
 
         function approvalScreen(state) {
             document.getElementById('approvalOverlay').dataset.guardState = state;
-            document.getElementById('approvalRetry').classList.toggle('hidden', !(state === 'denied' || state === 'offline'));
+            document.getElementById('approvalRetry').classList.toggle('hidden', !['denied','role-denied','wallet-denied','wallet-unconfirmed','offline','wallet-offline'].includes(state));
             const page = publicDesign || designDefaults;
             document.getElementById('dataLoader').classList.add('hidden');
             document.getElementById('pendingUserEmail').textContent = user?.email || '';
             const titles = {
                 blocked: page.texts.approvalBlocked,
                 loading: 'בודק הרשאת ענן…',
-                denied: 'השרת דחה את בדיקת ההרשאה',
+                denied: 'השרת דחה את בדיקת הגישה',
+                'role-denied': 'השרת דחה את בדיקת הרשאת הניהול',
+                'wallet-denied': 'השרת דחה את פתיחת הארנק',
+                'wallet-unconfirmed': 'הגישה לארנק לא אומתה',
+                'wallet-offline': 'פתיחת הארנק לא הושלמה',
                 offline: 'בדיקת ההרשאה לא הושלמה'
             };
             document.getElementById('approvalTitle').textContent = titles[state] || page.texts.approvalPending;
             const descs = {
-                pending: ['החשבון שלך (', ') נרשם במערכת וממתין לאישור של מנהל האתר כדי להגן על פרטיות המשתמשים.'],
+                pending: ['לחשבון (', ') אין כרגע גישה מאושרת לארנק. אפשר לפנות למנהל האתר.'],
+                loading: ['בודק את ההרשאות של (', ') מול שרת הענן.'],
                 blocked: ['החשבון שלך (', ') נחסם על ידי מנהל האתר. ההטבות לא נמחקו; לשאלות פנה למנהל.'],
-                denied: ['החשבון (', ') התחבר ל-Google, אבל שרת הענן סירב לאמת את ההרשאה. אחרי עדכון אתר זה בדרך כלל אומר שחוקי Firebase המעודכנים עוד לא פורסמו, או שלחשבון זה אין רשומת מנהל ב-Firebase. הנתונים לא השתנו; מנהל האתר צריך להשלים את ההגדרה ב-Firebase Console ואז לנסות שוב.'],
-                offline: ['החשבון (', ') מחובר, אבל שרת הענן לא משיב. בדוק חיבור אינטרנט יציב ונסה שוב; העותקים השמורים במכשיר לא נמחקו.']
+                denied: ['החשבון (', ') מחובר ל-Google, אבל השרת לא התיר לקרוא את סטטוס הגישה לארנק. בדיקה זו נפרדת מהרשאת הניהול. על בעל הפרויקט לבדוק את כללי Firestore הפעילים.'],
+                'role-denied': ['החשבון (', ') מחובר ל-Google, אבל השרת לא התיר לקרוא את רשומת הניהול. זה לא אומר שהרשומה חסרה. על בעל הפרויקט לבדוק את כללי Firestore הפעילים.'],
+                'wallet-denied': ['החשבון (', ') עבר את בדיקת הגישה, אך השרת דחה את פעולת פתיחת הארנק. על בעל הפרויקט לבדוק את כללי Firestore ואת סטטוס החשבון.'],
+                'wallet-unconfirmed': ['לא הצלחנו לאמת את הגישה של (', ') לארנק. אין דרך להסיק מהתשובה אם דרוש אישור או שבדיקת ההרשאה נדחתה. אפשר לפנות למנהל האתר.'],
+                'wallet-offline': ['החשבון (', ') עבר את בדיקת הגישה, אבל הארנק עדיין לא נטען מהענן. העותקים במכשיר לא נמחקו.'],
+                offline: ['החשבון (', ') מחובר ל-Google, אבל עדיין לא התקבלה תשובה שמאמתת את הגישה. בדוק את החיבור ונסה שוב. העותקים במכשיר לא נמחקו.']
             };
             const desc = descs[state] || descs.pending;
             document.getElementById('approvalDescPrefix').textContent = desc[0];
             document.getElementById('approvalDescSuffix').textContent = desc[1];
             const icons = { blocked: 'fas fa-ban text-red-400', denied: 'fas fa-shield-halved text-red-400', offline: 'fas fa-cloud-arrow-down text-sky-400', loading: 'fas fa-user-clock' };
-            document.getElementById('approvalIcon').className = icons[state] || 'fas fa-user-clock';
+            document.getElementById('approvalIcon').className = icons[state] || (state.includes('denied') ? icons.denied : state.includes('offline') ? icons.offline : icons.loading);
             document.getElementById('approvalOverlay').classList.remove('hidden');
         }
 
         function openWalletForUid(targetUid) {
-            if (!user || targetUid !== user.uid || !accessKnown || (accessStatus !== null && accessStatus !== 'approved')) return;
+            if (!user || targetUid !== user.uid || !accessKnown || !(accessStatus === 'approved' || (accessStatus === null && roleKnown))) return;
             clearAllInMemoryState();
             const myGeneration = walletGeneration;
             activeTargetUid = targetUid;
@@ -2338,6 +2390,7 @@ body.light { background: ${theme.bgLight} !important; }
             approvalScreen('loading');
             const ref = doc(db, 'wallets', targetUid);
             const stopWithState = state => { if (current()) { clearAllInMemoryState(); approvalScreen(state); } };
+            walletCheckTimer = setTimeout(() => { if (current() && !ownStudioApproved) approvalScreen('wallet-offline'); }, 10000);
             unsubscribeProfile = onSnapshot(ref, {includeMetadataChanges:true}, (snap) => {
                 if (!current() || snap.metadata.hasPendingWrites || (!ownStudioApproved && snap.metadata.fromCache)) return;
                 if (!snap.exists()) {
@@ -2347,8 +2400,7 @@ body.light { background: ${theme.bgLight} !important; }
                     setDoc(ref, {ownerUid:targetUid, isApproved:false, isBlocked:false, migratedToSubcollections:true,
                         settings:cloudSafeSettings(), lastUpdated:new Date().toISOString()}, {merge:true}).catch(err => {
                         creating = false;
-                        // יצירת ארנק מתבקשת רק אחרי אישור גישה/מנהל; דחייה כאן = חוקים ישנים בשרת, לא ״ממתין״
-                        stopWithState(err?.code === 'permission-denied' ? 'denied' : 'offline');
+                        stopWithState(err?.code === 'permission-denied' ? 'wallet-denied' : 'wallet-offline');
                     });
                     return;
                 }
@@ -2357,6 +2409,7 @@ body.light { background: ${theme.bgLight} !important; }
                     stopWithState(data.isBlocked === true ? 'blocked' : 'pending'); return;
                 }
                 const first = !ownStudioApproved;
+                clearTimeout(walletCheckTimer);
                 ownStudioApproved = true; cloudLoaded = true;
                 updateStudioAccess();
                 document.getElementById('approvalOverlay').classList.add('hidden');
@@ -2377,8 +2430,8 @@ body.light { background: ${theme.bgLight} !important; }
                     startSubcollectionListeners(targetUid);
                 }
             }, err => stopWithState(err?.code === 'permission-denied'
-                ? (accessStatus === 'blocked' ? 'blocked' : (accessStatus === 'approved' || isAdmin) ? 'denied' : 'pending')
-                : 'offline'));
+                ? (accessStatus === 'approved' || isAdmin ? 'wallet-denied' : 'wallet-unconfirmed')
+                : 'wallet-offline'));
         }
 
         // שמירת הגדרות בלבד — לעולם לא נוגעת בהטבות!
